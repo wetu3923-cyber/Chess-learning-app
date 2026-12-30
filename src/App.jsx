@@ -20,6 +20,7 @@ import { loadStore, saveGame, saveStore } from "./storage.js";
 import { Online } from "./Online.jsx";
 import { Analysis } from "./Analysis.jsx";
 import { Learn } from "./Learn.jsx";
+import { Compete } from "./Compete.jsx";
 
 const TIMES = [
   { id: "none", label: "none", ms: 0 },
@@ -118,6 +119,12 @@ export function App() {
           <button onClick={() => setScreen("home")}>{t.home}</button>
         </section>
       )}
+      {screen === "compete" && (
+        <section className="stack">
+          <Compete />
+          <button onClick={() => setScreen("home")}>{t.home}</button>
+        </section>
+      )}
       {screen === "analysis" && (
         <section className="stack">
           <Analysis locale={settings.locale} level={settings.level} />
@@ -187,6 +194,7 @@ function Home(props) {
       <button onClick={() => onNav("online")}>Online</button>
       <button onClick={() => onNav("learn")}>Lernen</button>
       <button onClick={() => onNav("analysis")}>Analyse</button>
+      <button onClick={() => onNav("compete")}>Turniere</button>
       <Nav t={t} onNav={onNav} />
     </section>
   );
