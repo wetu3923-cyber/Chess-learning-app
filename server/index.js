@@ -7,6 +7,7 @@ import { updateRating } from "./glicko2.js";
 import { createCorrespondence } from "./correspondence.js";
 import { createCommunity } from "./community.js";
 import { analyseFen, stockfishPath } from "./stockfish.js";
+import { reviewPgn } from "./review.js";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const PORT = Number(process.env.PORT || 8787);
@@ -250,6 +251,15 @@ const server = createServer(async (req, res) => {
         json(res, 200, result);
       } catch (error) {
         json(res, 503, { error: error.message });
+      }
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/review") {
+      const body = await readBody(req);
+      try {
+        json(res, 200, await reviewPgn(body.pgn, 10));
+      } catch (error) {
+        json(res, 400, { error: error.message });
       }
       return;
     }
