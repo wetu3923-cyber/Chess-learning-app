@@ -124,9 +124,26 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
     }, 20);
   }
 
-  function runReview() {
+  async function runReview() {
     setBusy(true);
-    setNotice(t.working);
+        setNotice(locale === "en" ? "Stockfish is reviewing the game." : "Stockfish prüft die Partie.");
+    try {
+      const response = await fetch("/api/review", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pgn: gameText }),
+      });
+      const data = await response.json();
+      if (response.ok && data.moves) {
+        setReview(data);
+        setEngineNote(locale === "en" ? "Review by Stockfish 19 on the server." : "Prüfung durch Stockfish 19 auf dem Server.");
+        setNotice("");
+        setBusy(false);
+        return;
+      }
+    } catch {
+      // Lokale Prüfung bleibt der Fallback.
+    }
     window.setTimeout(() => {
       try {
         const next = reviewGame(gameText);
@@ -222,7 +239,7 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
           {review.moves.map((move, index) => (
             <article key={`${move.ply}-${move.san}`} className="card stack">
               <strong>{moveLabel(move.ply)} {move.san} · {classLabel(move.classification, locale)}</strong>
-              <p>{coachLines[index]?.text}</p>
+              <p>{review.engine === "Stockfish 19" ? (move.best?.san && move.best.san !== move.san ? `Besser war ${move.best.san}.` : "Der Zug war in Ordnung.") : coachLines[index]?.text}</p>
               {move.best && <p className="muted">{t.best}: {move.best.san}</p>}
             </article>
           ))}

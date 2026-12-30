@@ -11,4 +11,4 @@ npm run dev
 
 In der Analyse eine FEN eintragen und „Stellung bewerten“ tippen. Wenn Stockfish fehlt, rechnet die lokale Engine.
 
-Die Partieprüfung nutzt weiter die lokale Engine.
+„Partie prüfen“ lässt Stockfish die eingetragene PGN Zug für Zug bewerten. Wenn Stockfish fehlt, prüft die lokale Engine.
