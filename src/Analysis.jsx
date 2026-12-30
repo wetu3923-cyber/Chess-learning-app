@@ -1,0 +1,208 @@
+import { useMemo, useState } from "react";
+import {
+  ENGINE_NOTE,
+  bestLine,
+  bestMoves,
+  coachExplain,
+  coachForReview,
+  evalBarPercent,
+  evaluatePosition,
+  reviewGame,
+} from "./analysis.js";
+
+const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+const COPY = {
+  de: {
+    title: "Analyse",
+    fen: "FEN",
+    game: "PGN oder Zugliste",
+    evaluate: "Stellung bewerten",
+    review: "Partie prüfen",
+    best: "Beste Variante",
+    accuracy: "Genauigkeit",
+    moments: "Schlüsselmomente",
+    empty: "Noch keine Prüfung.",
+    level: "Niveau",
+    levels: ["Neu", "Grundregeln", "Verein", "Turnier"],
+    language: "Sprache",
+    depthSimple: "einfach",
+    depthPrecise: "genauer",
+    white: "Weiß",
+    black: "Schwarz",
+    fail: "Diese Stellung oder Partie konnte ich nicht lesen.",
+    working: "Die lokale Engine rechnet.",
+  },
+  en: {
+    title: "Analysis",
+    fen: "FEN",
+    game: "PGN or move list",
+    evaluate: "Evaluate position",
+    review: "Review game",
+    best: "Best line",
+    accuracy: "Accuracy",
+    moments: "Key moments",
+    empty: "No review yet.",
+    level: "Level",
+    levels: ["New", "Basic rules", "Club", "Tournament"],
+    language: "Language",
+    depthSimple: "simple",
+    depthPrecise: "precise",
+    white: "White",
+    black: "Black",
+    fail: "I could not read that position or game.",
+    working: "The local engine is thinking.",
+  },
+};
+
+function classLabel(classification, locale) {
+  if (locale === "en") {
+    return { gut: "good", ungenau: "inaccuracy", Fehler: "mistake", "grober Fehler": "blunder" }[classification] || classification;
+  }
+  return classification;
+}
+
+export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
+  const [locale, setLocale] = useState(localeProp === "en" ? "en" : "de");
+  const [level, setLevel] = useState(Number(levelProp) || 0);
+  const [fen, setFen] = useState(START);
+  const [gameText, setGameText] = useState("1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#");
+  const [position, setPosition] = useState(null);
+  const [line, setLine] = useState([]);
+  const [candidates, setCandidates] = useState([]);
+  const [review, setReview] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const t = COPY[locale];
+  const note = ENGINE_NOTE[locale];
+  const percent = position ? evalBarPercent(position.score) : 50;
+  const coachLines = useMemo(
+    () => (review ? coachForReview(review, { locale, level }) : []),
+    [review, locale, level],
+  );
+
+  function runPosition() {
+    setBusy(true);
+    setNotice(t.working);
+    window.setTimeout(() => {
+      try {
+        const next = evaluatePosition(fen.trim());
+        setPosition(next);
+        setCandidates(bestMoves(fen.trim(), 3));
+        setLine(bestLine(fen.trim(), 4));
+        setNotice("");
+      } catch {
+        setNotice(t.fail);
+      }
+      setBusy(false);
+    }, 20);
+  }
+
+  function runReview() {
+    setBusy(true);
+    setNotice(t.working);
+    window.setTimeout(() => {
+      try {
+        const next = reviewGame(gameText);
+        setReview(next);
+        if (next.moves.length) {
+          const last = next.moves[next.moves.length - 1];
+          setFen(last.after);
+          setPosition(evaluatePosition(last.after));
+          setCandidates(bestMoves(last.fen, 3));
+          setLine(bestLine(last.fen, 4));
+        }
+        setNotice("");
+      } catch {
+        setNotice(t.fail);
+      }
+      setBusy(false);
+    }, 20);
+  }
+
+  return (
+    <section className="stack">
+      <h1>{t.title}</h1>
+      <div className="banner">{note}</div>
+      <div className="row">
+        <button className={locale === "de" ? "primary" : ""} onClick={() => setLocale("de")}>Deutsch</button>
+        <button className={locale === "en" ? "primary" : ""} onClick={() => setLocale("en")}>English</button>
+      </div>
+      <div className="card stack">
+        <strong>{t.level}</strong>
+        <div className="row">
+          {t.levels.map((label, index) => (
+            <button key={label} className={level === index ? "primary" : ""} onClick={() => setLevel(index)}>{label}</button>
+          ))}
+        </div>
+        <p className="muted">{level >= 2 ? t.depthPrecise : t.depthSimple}</p>
+      </div>
+      <div className="card stack">
+        <label>
+          {t.fen}
+          <input value={fen} onChange={(event) => setFen(event.target.value)} aria-label={t.fen} />
+        </label>
+        <button className="primary" onClick={runPosition} disabled={busy}>{t.evaluate}</button>
+      </div>
+      {position && (
+        <div className="card stack">
+          <div
+            className="row"
+            aria-label={position.label}
+            style={{ height: 18, borderRadius: 8, overflow: "hidden", background: "#1c1915", gap: 0 }}
+          >
+            <div style={{ width: `${percent}%`, background: "#f3e6d4", height: "100%" }} />
+          </div>
+          <strong>{position.label}</strong>
+          <p>{t.best}: {line.join(" ") || candidates.map((move) => move.san).join(" ") || "—"}</p>
+          {candidates[0] && (
+            <p className="muted">
+              {coachExplain(
+                {
+                  classification: "gut",
+                  san: candidates[0].san,
+                  best: candidates[0],
+                  loss: 0,
+                  evalBefore: position.score,
+                  evalAfter: position.score,
+                },
+                { locale, level },
+              )}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="card stack">
+        <label>
+          {t.game}
+          <textarea value={gameText} onChange={(event) => setGameText(event.target.value)} aria-label={t.game} />
+        </label>
+        <button className="primary" onClick={runReview} disabled={busy}>{t.review}</button>
+      </div>
+      {notice && <div className="banner">{notice}</div>}
+      {review && (
+        <div className="stack">
+          <div className="banner">
+            {t.accuracy}: {review.accuracy} · {t.white} {review.accuracyWhite} · {t.black} {review.accuracyBlack}
+          </div>
+          {review.keyMoments.length > 0 && (
+            <div className="card stack">
+              <strong>{t.moments}</strong>
+              {review.keyMoments.map((moment) => (
+                <p key={`${moment.ply}-${moment.san}`}>{moment.ply}. {moment.san} · {classLabel(moment.classification, locale)}</p>
+              ))}
+            </div>
+          )}
+          {review.moves.map((move, index) => (
+            <article key={`${move.ply}-${move.san}`} className="card stack">
+              <strong>{move.ply}. {move.san} · {classLabel(move.classification, locale)}</strong>
+              <p>{coachLines[index]?.text}</p>
+              {move.best && <p className="muted">{t.best}: {move.best.san}</p>}
+            </article>
+          ))}
+        </div>
+      )}
+      {!review && <p className="muted">{t.empty}</p>}
+    </section>
+  );
+}
