@@ -21,6 +21,116 @@ const VARIANTS = [
   { id: "fourPlayer", label: "4 Spieler", playable: false },
 ];
 
+const BOARD_SQUARES = (() => {
+  const list = [];
+  for (let rank = 0; rank < 8; rank += 1) {
+    for (let file = 0; file < 8; file += 1) list.push(squareName(file, rank, false));
+  }
+  return list;
+})();
+
+function BughousePlay() {
+  const [state, setState] = useState(() => bughouse.createBughouse());
+  const [boardIndex, setBoardIndex] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [, setVersion] = useState(0);
+  const status = bughouse.gameStatus(state);
+  const targets = selected ? bughouse.legalMoves(state, boardIndex, selected).map((move) => move.to) : [];
+
+  function onSquare(square) {
+    if (status.over) return;
+    if (selected && selected !== square) {
+      const next = bughouse.cloneBughouse(state);
+      const played = bughouse.playMove(next, boardIndex, selected, square, "q");
+      setSelected(null);
+      if (played) {
+        setState(next);
+        setVersion((value) => value + 1);
+      }
+      return;
+    }
+    const piece = bughouse.getBoardPiece(state, boardIndex, square);
+    if (piece && piece.color === bughouse.boardTurn(state, boardIndex)) setSelected(square);
+    else setSelected(null);
+  }
+
+  return (
+    <div className="stack">
+      <p>Bughouse an einem Gerät. Geschlagene Figuren gehen an den Partner.</p>
+      <div className="row">
+        <button className={boardIndex === 0 ? "primary" : ""} onClick={() => { setBoardIndex(0); setSelected(null); }}>Brett A</button>
+        <button className={boardIndex === 1 ? "primary" : ""} onClick={() => { setBoardIndex(1); setSelected(null); }}>Brett B</button>
+      </div>
+      <p>{bughouse.boardTurn(state, boardIndex) === "w" ? "Weiß" : "Schwarz"} am Zug auf Brett {boardIndex === 0 ? "A" : "B"}</p>
+      <div className="board" role="grid" aria-label="Bughouse-Brett">
+        {BOARD_SQUARES.map((square) => {
+          const piece = bughouse.getBoardPiece(state, boardIndex, square);
+          const file = square.charCodeAt(0) - 97;
+          const rank = Number(square[1]);
+          return (
+            <button key={square} className={`square ${(file + rank) % 2 === 0 ? "dark" : "light"} ${selected === square ? "selected" : ""} ${targets.includes(square) ? "target" : ""}`} aria-label={square} onClick={() => onSquare(square)}>
+              {piece && <Piece type={piece.type} color={piece.color} setName="drawn" />}
+            </button>
+          );
+        })}
+      </div>
+      {["A-white", "A-black", "B-white", "B-black"].map((seat) => (
+        <p key={seat} className="muted">Hand {seat.replace("A-", "Brett A, ").replace("B-", "Brett B, ").replace("white", "Weiß").replace("black", "Schwarz")}: {Object.entries(state.pockets[seat]).map(([role, count]) => `${role}${count}`).join(" ")}</p>
+      ))}
+      {status.over && <div className="banner">Partie beendet {status.winner || ""}</div>}
+      <button onClick={() => { setState(bughouse.createBughouse()); setSelected(null); }}>Neue Partie</button>
+    </div>
+  );
+}
+
+function FourPlay() {
+  const [state, setState] = useState(() => fourPlayer.createFourPlayer());
+  const [selected, setSelected] = useState(null);
+  const status = fourPlayer.gameStatus(state);
+  const valid = new Set(fourPlayer.validSquares());
+  const targets = selected ? fourPlayer.legalMoves(state, selected).map((move) => move.to) : [];
+  const cells = [];
+  for (let rank = 13; rank >= 0; rank -= 1) {
+    for (let file = 0; file < 14; file += 1) {
+      const square = `${"abcdefghijklmn"[file]}${rank + 1}`;
+      cells.push(valid.has(square) ? square : null);
+    }
+  }
+
+  function onSquare(square) {
+    if (!square || status.over) return;
+    if (selected && selected !== square) {
+      const next = fourPlayer.cloneFourPlayer(state);
+      const played = fourPlayer.playMove(next, selected, square);
+      setSelected(null);
+      if (played) setState(next);
+      return;
+    }
+    const piece = fourPlayer.getPiece(state, square);
+    if (piece && piece.color === state.turn) setSelected(square);
+    else setSelected(null);
+  }
+
+  return (
+    <div className="stack">
+      <p>4 Spieler an einem Gerät. Am Zug: {state.turn}. Ohne Schachprüfung.</p>
+      <div className="board wide" role="grid" aria-label="Brett für vier Spieler">
+        {cells.map((square, index) => {
+          if (!square) return <span key={`empty-${index}`} className="square empty" />;
+          const piece = fourPlayer.getPiece(state, square);
+          return (
+            <button key={square} className={`square ${(("abcdefghijklmn".indexOf(square[0]) + Number(square.slice(1))) % 2 === 0) ? "dark" : "light"} ${selected === square ? "selected" : ""} ${targets.includes(square) ? "target" : ""}`} aria-label={square} onClick={() => onSquare(square)}>
+              {piece && <span className={`army ${piece.color}`}>{piece.type.toUpperCase()}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {status.over && <div className="banner">Gewonnen: {status.winner}</div>}
+      <button onClick={() => { setState(fourPlayer.createFourPlayer()); setSelected(null); }}>Neue Partie</button>
+    </div>
+  );
+}
+
 const ENGINES = {
   chess960: {
     create: () => chess960.createChess960(518),
@@ -231,32 +341,6 @@ function PlayableBoard({ variant }) {
   );
 }
 
-function BughousePanel() {
-  const model = bughouse.exportModel(bughouse.createBughouse());
-  return (
-    <div className="card stack">
-      <strong>Bughouse-Datenmodell</strong>
-      <p>Zwei Bretter, vier Sitze, geschlagene Figuren gehen an den Partner. Die volle Viererspiel-Oberfläche fehlt.</p>
-      <p className="muted">Brett A: {model.boards[0]}</p>
-      <p className="muted">Brett B: {model.boards[1]}</p>
-      <p>Partner: A-Weiß mit B-Schwarz, A-Schwarz mit B-Weiß.</p>
-    </div>
-  );
-}
-
-function FourPlayerPanel() {
-  const state = fourPlayer.createFourPlayer();
-  const kings = Object.entries(state.pieces).filter(([, piece]) => piece.type === "k");
-  return (
-    <div className="card stack">
-      <strong>4-Spieler-Datenmodell</strong>
-      <p>Brett 14×14 mit ausgeschnittenen Ecken, 160 Felder, vier Farben. Die volle Oberfläche fehlt.</p>
-      <p>Am Zug: {state.turn}. Könige: {kings.map(([square, piece]) => `${piece.color} ${square}`).join(", ")}</p>
-      <p className="muted">Züge sind ohne Schachgebotspflicht. Ein geschlagener König scheidet aus.</p>
-    </div>
-  );
-}
-
 export function Variants() {
   const [variant, setVariant] = useState("chess960");
   const current = VARIANTS.find((item) => item.id === variant);
@@ -271,8 +355,8 @@ export function Variants() {
         ))}
       </div>
       {current.playable ? <PlayableBoard key={variant} variant={variant} /> : null}
-      {variant === "bughouse" && <BughousePanel />}
-      {variant === "fourPlayer" && <FourPlayerPanel />}
+      {variant === "bughouse" && <BughousePlay />}
+      {variant === "fourPlayer" && <FourPlay />}
     </section>
   );
 }
