@@ -97,11 +97,11 @@ Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise
 | C03 | Chat | 4 | teilweise |
 | C04 | Clubs | 4 | teilweise |
 | C05 | Foren | 4 | teilweise |
-| C06 | Live-Zuschauen | 4 | geplant |
-| C07 | Partiearchiv | 2 | geplant |
-| C08 | Erfolge | 4 | geplant |
-| C09 | Events | 4 | geplant |
-| C10 | Neuigkeiten | 4 | geplant |
+| C06 | Live-Zuschauen | 4 | teilweise |
+| C07 | Partiearchiv | 2 | fertig |
+| C08 | Erfolge | 4 | teilweise |
+| C09 | Events | 4 | teilweise |
+| C10 | Neuigkeiten | 4 | fertig |
 
 ## Design, Technik, Recht
 

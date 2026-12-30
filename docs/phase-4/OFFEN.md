@@ -1,10 +1,12 @@
-# Offene Punkte nach Community und Server-Fernschach
+# Offene Punkte
 
 Stand 30.12.2026.
 
-- Community: Club und Forum wurden im Browser angelegt. Freundschaft, Chat, Blockieren und Melden sind per Servertest geprüft, nicht im Browser zwischen zwei Konten.
-- Kinderprofile werden vom Chat und Forum abgewiesen. Das wurde per Test geprüft, nicht mit einem Kinderkonto im Browser.
-- Die Server-Fernpartie liefert einen Link. Brett, QR und Gastzug auf dem zweiten Gerät wurden im Browser nicht gespielt. Der Servertest hat Anlegen, Gastöffnen, Zug und Urlaub geprüft.
-- Puzzle-Duell und Zeitmodus wurden im Browser geöffnet. Ein gelöstes Duell wurde nicht zu Ende gespielt.
-- Die Analyse nummeriert Züge jetzt als 1. und 1.... Die Prüfung selbst wurde vorher im Browser gesehen, die neue Nummerierung noch nicht.
-- Zuschauen, Erfolge, Events, Neuigkeiten, echte Turnieranmeldung und die native App fehlen.
+- Zuschauen zeigt im Browser den leeren Zustand. Eine laufende Partie mit zwei Namen wurde per Servertest gesehen, nicht im Browser.
+- Event-Anmeldung wurde im Browser mit einem Konto geprüft. Die Events starten noch keine echte Turnierpartie.
+- Erfolge lesen nur das lokale Archiv. Im Browser war die Liste leer, weil in diesem Profil keine Partie gespeichert war.
+- Die Server-Fernpartie zeigt Brett, Link und QR. Ein Gastzug vom zweiten Gerät wurde im Browser nicht gespielt.
+- Die Analyse nummeriert Züge als 1. und 1.... Die Prüfung brauchte im letzten Browserlauf etwa 20 Sekunden.
+- Bughouse und 4-Spieler haben keine volle Spieloberfläche.
+- Die native iOS- und Android-App fehlt.
+- Stockfish ist nicht angebunden.

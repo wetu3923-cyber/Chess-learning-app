@@ -25,6 +25,8 @@ import { Correspondence } from "./Correspondence.jsx";
 import { Puzzles } from "./Puzzles.jsx";
 import { Variants } from "./Variants.jsx";
 import { Community } from "./Community.jsx";
+import { Watch } from "./Watch.jsx";
+import { News } from "./News.jsx";
 
 const TIMES = [
   { id: "none", label: "none", ms: 0 },
@@ -58,7 +60,10 @@ function defaultSettings() {
 
 export function App() {
   const [settings, setSettings] = useState(defaultSettings);
-  const [screen, setScreen] = useState(settings.onboarded ? "home" : "onboard");
+  const [screen, setScreen] = useState(() => {
+    if (new URLSearchParams(location.search).get("invite")) return "correspondence";
+    return settings.onboarded ? "home" : "onboard";
+  });
   const [mode, setMode] = useState("bot");
   const [botId, setBotId] = useState(BOTS[Math.min(settings.level * 4, BOTS.length - 1)].id);
   const [playerColor, setPlayerColor] = useState("w");
@@ -139,6 +144,8 @@ export function App() {
         <Correspondence t={t} pieces={settings.pieces} onNav={setScreen} />
       )}
       {screen === "community" && <Community onNav={setScreen} />}
+      {screen === "watch" && <Watch pieces={settings.pieces} onNav={setScreen} />}
+      {screen === "news" && <News onNav={setScreen} />}
       {screen === "compete" && (
         <section className="stack">
           <Compete />
@@ -219,6 +226,8 @@ function Home(props) {
       <button onClick={() => onNav("variants")}>Varianten</button>
       <button onClick={() => onNav("correspondence")}>Fernschach</button>
       <button onClick={() => onNav("community")}>Community</button>
+      <button onClick={() => onNav("watch")}>Zuschauen</button>
+      <button onClick={() => onNav("news")}>Neuigkeiten</button>
       <Nav t={t} onNav={onNav} />
     </section>
   );

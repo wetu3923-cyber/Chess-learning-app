@@ -12,6 +12,17 @@ const PORT = Number(process.env.PORT || 8787);
 const db = openDb(process.env.ZUGWERK_DB || "data/zugwerk.sqlite");
 const correspondence = createCorrespondence(db, { origin: process.env.ZUGWERK_ORIGIN || "http://127.0.0.1:5173" });
 const community = createCommunity(db);
+db.exec(`CREATE TABLE IF NOT EXISTS event_signups (
+  event_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (event_id, user_id)
+)`);
+const EVENTS = [
+  { id: "arena-abend", name: "Feierabend-Arena", kind: "Arena" },
+  { id: "swiss-samstag", name: "Samstag Schweizer", kind: "Schweizer" },
+  { id: "ko-sonntag", name: "Sonntag K.-o.", kind: "K.-o." },
+];
 const sockets = new Map();
 
 function id() {
@@ -227,6 +238,34 @@ const server = createServer(async (req, res) => {
         WHERE ratings.pool = ? AND users.deleted_at IS NULL AND users.role != 'child'
         ORDER BY ratings.rating DESC LIMIT 50`).all(pool);
       json(res, 200, { pool, rows });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/live") {
+      const rows = db.prepare("SELECT * FROM games WHERE status = 'active' ORDER BY created_at DESC LIMIT 20").all();
+      json(res, 200, {
+        games: rows.map((game) => ({
+          ...publicGame(game),
+          white: db.prepare("SELECT name FROM users WHERE id = ?").get(game.white_id)?.name || "Weiß",
+          black: db.prepare("SELECT name FROM users WHERE id = ?").get(game.black_id)?.name || "Schwarz",
+        })),
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/events") {
+      json(res, 200, {
+        events: EVENTS.map((event) => ({
+          ...event,
+          players: db.prepare("SELECT COUNT(*) AS n FROM event_signups WHERE event_id = ?").get(event.id).n,
+        })),
+      });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/events/join") {
+      if (!user) return json(res, 401, { error: "Nicht angemeldet." });
+      const body = await readBody(req);
+      if (!EVENTS.some((event) => event.id === body.id)) return json(res, 404, { error: "Event nicht gefunden." });
+      db.prepare("INSERT OR IGNORE INTO event_signups (event_id, user_id, created_at) VALUES (?, ?, ?)").run(body.id, user.id, new Date().toISOString());
+      json(res, 200, { ok: true });
       return;
     }
     if (url.pathname.startsWith("/api/correspondence")) {
