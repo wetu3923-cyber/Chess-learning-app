@@ -3,6 +3,7 @@ import { Chess } from "chess.js";
 import { LESSONS, checkLessonMove, lessonText } from "./lessons.js";
 import { Piece } from "./pieces.jsx";
 import { squareName } from "./rules.js";
+import { planMatches } from "./stats.js";
 import {
   ENDGAMES,
   OPENING_COLLECTION,
@@ -157,6 +158,8 @@ function LessonPane({ t, locale, pieces }) {
   const [fen, setFen] = useState(lesson.fen);
   const [selected, setSelected] = useState(null);
   const [notice, setNotice] = useState("");
+  const [plan, setPlan] = useState("");
+  const [planNote, setPlanNote] = useState("");
 
   function load(nextIndex) {
     const next = LESSONS[nextIndex];
@@ -164,10 +167,16 @@ function LessonPane({ t, locale, pieces }) {
     setFen(next.fen);
     setSelected(null);
     setNotice("");
+    setPlan("");
+    setPlanNote("");
   }
 
   function onSquare(square) {
     if (notice === t.taskDone) return;
+    if (!plan.trim()) {
+      setPlanNote(locale === "en" ? "Write one sentence about your plan first." : "Schreib zuerst einen Satz zu deinem Plan.");
+      return;
+    }
     const game = new Chess(fen);
     const piece = game.get(square);
     if (selected && selected !== square) {
@@ -178,6 +187,9 @@ function LessonPane({ t, locale, pieces }) {
           setFen(nextFen);
           setSelected(null);
           setNotice(t.taskDone);
+          setPlanNote(planMatches(plan, `${lessonText(lesson, locale, "task")} ${lessonText(lesson, locale, "text")}`)
+            ? (locale === "en" ? "Your plan matches the task." : "Dein Plan passt zur Aufgabe.")
+            : (locale === "en" ? "The move is right. Name the idea in your plan more clearly next time." : "Der Zug stimmt. Nenne die Idee im Plan beim nächsten Mal klarer."));
           return;
         }
       }
@@ -196,8 +208,13 @@ function LessonPane({ t, locale, pieces }) {
         <strong>{lessonText(lesson, locale, "title")}</strong>
         <p>{lessonText(lesson, locale, "text")}</p>
         <p>{lessonText(lesson, locale, "task")}</p>
+        <label>
+          {locale === "en" ? "Your plan" : "Dein Plan"}
+          <textarea value={plan} onChange={(event) => setPlan(event.target.value)} aria-label={locale === "en" ? "Your plan" : "Dein Plan"} />
+        </label>
       </div>
       <MiniBoard fen={fen} pieces={pieces} selected={selected} onSquare={onSquare} />
+      {planNote && <p className="muted">{planNote}</p>}
       {notice && <div className="banner">{notice}</div>}
       <div className="row">
         <button onClick={() => load(index)}>{t.reset}</button>

@@ -24,6 +24,8 @@ export function Online({ t, pieces, onNav }) {
   const [selected, setSelected] = useState(null);
   const [me, setMe] = useState(null);
   const [pool, setPool] = useState("blitz");
+  const [minutes, setMinutes] = useState("15");
+  const [increment, setIncrement] = useState("10");
   const [boardRows, setBoardRows] = useState([]);
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export function Online({ t, pieces, onNav }) {
   }
 
   async function seek() {
-    const body = await api("/api/seek", { method: "POST", token, body: { pool } });
+    const body = await api("/api/seek", { method: "POST", token, body: pool === "custom" ? { pool, minutes: Number(minutes), increment: Number(increment) } : { pool } });
     if (!body.game) {
       setError(body.error || "Suche fehlgeschlagen");
       return;
@@ -120,7 +122,14 @@ export function Online({ t, pieces, onNav }) {
             <button className={pool === "bullet" ? "primary" : ""} onClick={() => setPool("bullet")}>Bullet</button>
             <button className={pool === "blitz" ? "primary" : ""} onClick={() => setPool("blitz")}>Blitz</button>
             <button className={pool === "rapid" ? "primary" : ""} onClick={() => setPool("rapid")}>Rapid</button>
+            <button className={pool === "custom" ? "primary" : ""} onClick={() => setPool("custom")}>Eigene Zeit</button>
           </div>
+          {pool === "custom" && (
+            <div className="row">
+              <input aria-label="Minuten" value={minutes} onChange={(event) => setMinutes(event.target.value)} />
+              <input aria-label="Inkrement" value={increment} onChange={(event) => setIncrement(event.target.value)} />
+            </div>
+          )}
           <button className="primary" onClick={seek}>Partie suchen</button>
           <button onClick={async () => {
             const body = await api(`/api/leaderboard?pool=${pool}`);

@@ -204,3 +204,17 @@ textarea {
   gap: 8px;
   margin-top: auto;
 }
+
+.thumb-zone {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.moves.sheet {
+  max-height: 120px;
+}

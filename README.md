@@ -16,4 +16,4 @@ Dann `http://127.0.0.1:5173/` öffnen.
 npm test
 ```
 
-Lokal: `docs/phase-1/START.md`. Online: `docs/phase-2/START.md`. Weitere Bildschirme: `docs/phase-3/START.md`. Community: unter Online anmelden, dann Community öffnen. Zuschauen und Neuigkeiten stehen auf dem Startbildschirm. Offene Punkte: `docs/phase-4/OFFEN.md`.
+Lokal: `docs/phase-1/START.md`. Online: `docs/phase-2/START.md`. Weitere Bildschirme: `docs/phase-3/START.md`. Community: unter Online anmelden, dann Community öffnen. Zuschauen, Neuigkeiten, Statistik und Datenschutz stehen auf dem Startbildschirm. Stockfish: `docs/phase-5/START.md`. Offene Punkte: `docs/phase-5/OFFEN.md`.

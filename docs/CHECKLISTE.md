@@ -1,6 +1,6 @@
 # Funktions-Checkliste
 
-Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fertig`.
+Stand: Abschluss der baubaren Punkte, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fertig`.
 
 `konzept` heißt: in Phase 0 entschieden und beschrieben, noch nicht gebaut.
 `fertig` erst, wenn die Funktion läuft und der zugehörige Test ausgeführt wurde.
@@ -31,7 +31,7 @@ Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise
 | S01 | Online Bullet | 2 | teilweise |
 | S02 | Online Blitz | 2 | teilweise |
 | S03 | Online Rapid | 2 | teilweise |
-| S04 | Eigene Zeitkontrollen | 2 | geplant |
+| S04 | Eigene Zeitkontrollen | 2 | teilweise |
 | S05 | Fernschach | 2 | teilweise |
 | S06 | Urlaubsmodus | 2 | teilweise |
 | S07 | Bedingte Züge | 2 | teilweise |
@@ -84,9 +84,9 @@ Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise
 | A03 | Partie-Review mit Genauigkeit | 3 | fertig |
 | A04 | Fehlerklassen | 3 | fertig |
 | A05 | Schlüsselmomente | 3 | fertig |
-| A06 | Statistik Eröffnungen | 3 | geplant |
-| A07 | Statistik Zeitnutzung | 3 | geplant |
-| A08 | Statistik Schwächen | 3 | geplant |
+| A06 | Statistik Eröffnungen | 3 | teilweise |
+| A07 | Statistik Zeitnutzung | 3 | teilweise |
+| A08 | Statistik Schwächen | 3 | teilweise |
 
 ## Community
 
@@ -107,7 +107,7 @@ Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise
 
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
-| D01 | Einhandbedienung | 1 | konzept |
+| D01 | Einhandbedienung | 1 | teilweise |
 | D02 | Hell- und Dunkelmodus | 1 | fertig |
 | D03 | Mehrere Brett- und Figurensätze | 1 | teilweise |
 | D04 | Screenreader | 1 | teilweise |
@@ -118,33 +118,33 @@ Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise
 | T01 | Server prüft jeden Zug | 2 | fertig |
 | T02 | Server führt die Uhr | 2 | fertig |
 | T03 | Wiederverbinden | 2 | fertig |
-| T04 | Offline-Modus | 1 | geplant |
+| T04 | Offline-Modus | 1 | teilweise |
 | T05 | 60 fps am Brett | 1 | geplant |
 | T06 | Sichere Anmeldung | 2 | teilweise |
-| T07 | Anti-Cheat | 2 | konzept |
+| T07 | Anti-Cheat | 2 | teilweise |
 | T08 | Melden und Blockieren | 4 | teilweise |
 | T09 | DSGVO | 2 | teilweise |
 | T10 | Kinderschutz | 2 | teilweise |
 | T11 | Kontolöschung in der App | 2 | fertig |
-| T12 | Lizenzprüfung Stockfish und Bibliotheken | 0 | konzept |
+| T12 | Lizenzprüfung Stockfish und Bibliotheken | 0 | teilweise |
 | M01 | Faires Bezahlmodell ohne Pay-to-win | 0 | konzept |
 
 ## Eigene Funktionen
 
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
-| E01 | Urlaub für eine einzelne Fernpartie | 2 | konzept |
-| E02 | Familienprofil in derselben App | 2 | konzept |
-| E03 | Gastpartie per Link ohne Konto | 2 | konzept |
-| E04 | Fehlerplan mit drei Aufgaben | 3 | konzept |
-| E05 | Risikohinweis vor der Zugbestätigung | 1 | konzept |
-| E06 | Stil-Zwilling | 3 | konzept |
-| E07 | Zeitmuster nach der Partie | 3 | konzept |
-| E08 | Wöchentliche Schwächenkarte im freien Tarif | 3 | konzept |
+| E01 | Urlaub für eine einzelne Fernpartie | 2 | teilweise |
+| E02 | Familienprofil in derselben App | 2 | teilweise |
+| E03 | Gastpartie per Link ohne Konto | 2 | teilweise |
+| E04 | Fehlerplan mit drei Aufgaben | 3 | teilweise |
+| E05 | Risikohinweis vor der Zugbestätigung | 1 | fertig |
+| E06 | Stil-Zwilling | 3 | teilweise |
+| E07 | Zeitmuster nach der Partie | 3 | teilweise |
+| E08 | Wöchentliche Schwächenkarte im freien Tarif | 3 | teilweise |
 | E09 | Lokales Archiv ohne Konto | 1 | fertig |
-| E10 | Coach in zwei Sprachtiefen | 3 | konzept |
-| E11 | Plan-Satz vor dem Zug | 3 | konzept |
-| E12 | Einhand-Brett mit Daumenbereich | 1 | konzept |
+| E10 | Coach in zwei Sprachtiefen | 3 | teilweise |
+| E11 | Plan-Satz vor dem Zug | 3 | teilweise |
+| E12 | Einhand-Brett mit Daumenbereich | 1 | teilweise |
 
 ## Phase 0
 

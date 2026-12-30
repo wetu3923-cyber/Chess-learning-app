@@ -27,6 +27,9 @@ import { Variants } from "./Variants.jsx";
 import { Community } from "./Community.jsx";
 import { Watch } from "./Watch.jsx";
 import { News } from "./News.jsx";
+import { Stats } from "./Stats.jsx";
+import { Legal } from "./Legal.jsx";
+import { styleTwin, timeAdvice } from "./stats.js";
 
 const TIMES = [
   { id: "none", label: "none", ms: 0 },
@@ -68,7 +71,26 @@ export function App() {
   const [botId, setBotId] = useState(BOTS[Math.min(settings.level * 4, BOTS.length - 1)].id);
   const [playerColor, setPlayerColor] = useState("w");
   const [timeId, setTimeId] = useState("none");
+  const [customMinutes, setCustomMinutes] = useState("15");
+  const [customIncrement, setCustomIncrement] = useState("10");
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const [playKey, setPlayKey] = useState(0);
   const t = TEXT[settings.locale] || TEXT.de;
+  const childProfile = settings.familyRole === "child";
+
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine);
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen, playKey]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -102,21 +124,38 @@ export function App() {
           setPlayerColor={setPlayerColor}
           timeId={timeId}
           setTimeId={setTimeId}
+          customMinutes={customMinutes}
+          setCustomMinutes={setCustomMinutes}
+          customIncrement={customIncrement}
+          setCustomIncrement={setCustomIncrement}
           locale={settings.locale}
-          onStart={() => setScreen("play")}
+          online={online}
+          childProfile={childProfile}
+          onStart={() => {
+            setPlayKey((value) => value + 1);
+            setScreen("play");
+          }}
           onNav={setScreen}
         />
       )}
       {screen === "play" && (
         <Play
+          key={playKey}
           t={t}
           settings={settings}
           mode={mode}
           botId={botId}
           playerColor={playerColor}
           timeId={timeId}
+          customMinutes={customMinutes}
+          customIncrement={customIncrement}
           onHome={() => setScreen("home")}
           onNav={setScreen}
+          onStyleTwin={(nextId) => {
+            setBotId(nextId);
+            setPlayKey((value) => value + 1);
+            setScreen("play");
+          }}
         />
       )}
       {screen === "archive" && <Archive t={t} onNav={setScreen} />}
@@ -143,9 +182,11 @@ export function App() {
       {screen === "correspondence" && (
         <Correspondence t={t} pieces={settings.pieces} onNav={setScreen} />
       )}
-      {screen === "community" && <Community onNav={setScreen} />}
+      {screen === "community" && <Community onNav={setScreen} childProfile={childProfile} />}
       {screen === "watch" && <Watch pieces={settings.pieces} onNav={setScreen} />}
       {screen === "news" && <News onNav={setScreen} />}
+      {screen === "stats" && <Stats onNav={setScreen} />}
+      {screen === "legal" && <Legal onNav={setScreen} />}
       {screen === "compete" && (
         <section className="stack">
           <Compete />
@@ -186,11 +227,13 @@ function Onboard({ t, settings, updateSettings, onDone }) {
 }
 
 function Home(props) {
-  const { t, mode, setMode, botId, setBotId, playerColor, setPlayerColor, timeId, setTimeId, locale, onStart, onNav } = props;
+  const { t, mode, setMode, botId, setBotId, playerColor, setPlayerColor, timeId, setTimeId, customMinutes, setCustomMinutes, customIncrement, setCustomIncrement, locale, online, childProfile, onStart, onNav } = props;
   return (
     <section className="stack">
       <h1>{t.title}</h1>
       <p className="muted">{t.tagline}</p>
+      {!online && <div className="banner">{locale === "en" ? "Offline. Bots, local games and the archive still work." : "Offline. Bots, lokale Partien und das Archiv gehen weiter."}</div>}
+      {childProfile && <div className="banner">{locale === "en" ? "Child profile. Chat and forum stay closed." : "Kinderprofil. Chat und Forum bleiben zu."}</div>}
       <div className="row">
         <button className={mode === "bot" ? "primary" : ""} onClick={() => setMode("bot")}>{t.bot}</button>
         <button className={mode === "local" ? "primary" : ""} onClick={() => setMode("local")}>{t.local}</button>
@@ -216,7 +259,14 @@ function Home(props) {
             {item.ms ? item.label : t.none}
           </button>
         ))}
+        <button className={timeId === "custom" ? "primary" : ""} onClick={() => setTimeId("custom")}>{locale === "en" ? "Custom" : "Eigene Zeit"}</button>
       </div>
+      {timeId === "custom" && (
+        <div className="row">
+          <label>{locale === "en" ? "Minutes" : "Minuten"}<input aria-label={locale === "en" ? "Minutes" : "Minuten"} value={customMinutes} onChange={(event) => setCustomMinutes(event.target.value)} /></label>
+          <label>{locale === "en" ? "Increment" : "Inkrement"}<input aria-label={locale === "en" ? "Increment" : "Inkrement"} value={customIncrement} onChange={(event) => setCustomIncrement(event.target.value)} /></label>
+        </div>
+      )}
       <button className="primary" onClick={onStart}>{t.begin}</button>
       <button onClick={() => onNav("online")}>Online</button>
       <button onClick={() => onNav("learn")}>Lernen</button>
@@ -225,16 +275,22 @@ function Home(props) {
       <button onClick={() => onNav("puzzles")}>Puzzles</button>
       <button onClick={() => onNav("variants")}>Varianten</button>
       <button onClick={() => onNav("correspondence")}>Fernschach</button>
-      <button onClick={() => onNav("community")}>Community</button>
+      {!childProfile && <button onClick={() => onNav("community")}>Community</button>}
       <button onClick={() => onNav("watch")}>Zuschauen</button>
       <button onClick={() => onNav("news")}>Neuigkeiten</button>
+      <button onClick={() => onNav("stats")}>Statistik</button>
+      <button onClick={() => onNav("legal")}>Datenschutz</button>
       <Nav t={t} onNav={onNav} />
     </section>
   );
 }
 
-function Play({ t, settings, mode, botId, playerColor, timeId, onHome, onNav }) {
-  const time = TIMES.find((item) => item.id === timeId) || TIMES[0];
+function Play({ t, settings, mode, botId, playerColor, timeId, customMinutes, customIncrement, onHome, onNav, onStyleTwin }) {
+  const customMs = Math.max(1, Math.min(180, Number(customMinutes) || 15)) * 60000;
+  const customInc = Math.max(0, Math.min(60, Number(customIncrement) || 0)) * 1000;
+  const time = timeId === "custom" ? { id: "custom", label: "custom", ms: customMs, inc: customInc } : (TIMES.find((item) => item.id === timeId) || TIMES[0]);
+  const moveStarted = useRef(Date.now());
+  const moveTimes = useRef([]);
   const [game, setGame] = useState(() => {
     const next = createGame();
     const botName = botById(botId).name;
@@ -279,12 +335,19 @@ function Play({ t, settings, mode, botId, playerColor, timeId, onHome, onNav }) 
       winner,
       mode,
       bot: mode === "bot" ? bot.name : null,
+      moveTimes: [...moveTimes.current],
+      clockLeft: clocks[playerColor] || 0,
+      initialMs: time.ms,
     });
   }
 
   function applyMove(from, to, promo) {
     const played = playMove(game, from, to, promo);
     if (!played) return false;
+    if (mode === "local" || played.color === playerColor) {
+      moveTimes.current.push(Date.now() - moveStarted.current);
+      moveStarted.current = Date.now();
+    }
     if (time.inc) {
       setClocks((current) => ({ ...current, [played.color]: current[played.color] + time.inc }));
     }
@@ -404,13 +467,12 @@ function Play({ t, settings, mode, botId, playerColor, timeId, onHome, onNav }) 
     ? `${t[result.reason] || result.reason}${result.reason === "resignReason" && result.resigned ? ` · ${result.resigned === "w" ? t.white : t.black} ${t.resignedBy}` : ""}${result.winner ? ` · ${result.winner === "w" ? t.white : t.black} ${t.wins}` : ""}`
     : status.reason === "check" ? t.check : "";
 
+  const lostToBot = result && mode === "bot" && result.winner && result.winner !== playerColor;
+  const twin = lostToBot ? styleTwin(BOTS, botId) : null;
+  const advice = result ? timeAdvice(moveTimes.current, clocks[playerColor] || 0, time.ms) : "";
+
   return (
-    <section className="stack">
-      <div className="clocks">
-        <span>{flipped ? (mode === "bot" && playerColor === "b" ? t.you : t.white) : (mode === "bot" && playerColor === "w" ? bot.name : t.black)} {time.ms ? formatClock(flipped ? clocks.w : clocks.b) : ""}</span>
-        <span>{mode === "bot" && !humanTurn ? t.botTurn : game.turn() === "w" ? t.white : t.black}</span>
-        <span>{flipped ? (mode === "bot" && playerColor === "w" ? bot.name : t.black) : (mode === "bot" && playerColor === "b" ? t.you : t.white)} {time.ms ? formatClock(flipped ? clocks.b : clocks.w) : ""}</span>
-      </div>
+    <section className="stack play-screen">
       <div className="board" role="grid" aria-label="Schachbrett">
         {squares.map((square) => {
           const piece = game.get(square);
@@ -452,6 +514,10 @@ function Play({ t, settings, mode, botId, playerColor, timeId, onHome, onNav }) 
       </div>
       {arrows.length > 0 && <p className="muted">{arrows.map((arrow) => `${arrow.from}→${arrow.to}`).join(" · ")}</p>}
       {reasonText && <div className="banner">{reasonText}</div>}
+      {result && <p className="muted">{advice}</p>}
+      {twin && twin.id !== botId && (
+        <button onClick={() => onStyleTwin(twin.id)}>Stil-Zwilling: {twin.name}</button>
+      )}
       {pending && (
         <div className="card stack">
           {pending.risk.hanging && <p>{t.hanging}</p>}
@@ -472,7 +538,13 @@ function Play({ t, settings, mode, botId, playerColor, timeId, onHome, onNav }) 
           </div>
         </div>
       )}
-      <div className="moves card" aria-live="polite">{history.map((move) => move.san).join(" ") || t.moves}</div>
+      <div className="thumb-zone">
+      <div className="clocks">
+        <span>{flipped ? (mode === "bot" && playerColor === "b" ? t.you : t.white) : (mode === "bot" && playerColor === "w" ? bot.name : t.black)} {time.ms ? formatClock(flipped ? clocks.w : clocks.b) : ""}</span>
+        <span>{mode === "bot" && !humanTurn ? t.botTurn : game.turn() === "w" ? t.white : t.black}</span>
+        <span>{flipped ? (mode === "bot" && playerColor === "w" ? bot.name : t.black) : (mode === "bot" && playerColor === "b" ? t.you : t.white)} {time.ms ? formatClock(flipped ? clocks.b : clocks.w) : ""}</span>
+      </div>
+      <div className="moves card sheet" aria-live="polite">{history.map((move, index) => `${index % 2 === 0 ? `${Math.floor(index / 2) + 1}. ` : ""}${move.san}`).join(" ") || t.moves}</div>
       <div className="row">
         <button onClick={() => setFlipped((value) => !value)}>{t.flip}</button>
         <button className={markMode ? "primary" : ""} onClick={() => setMarkMode((value) => !value)}>{t.mark}</button>
@@ -485,6 +557,7 @@ function Play({ t, settings, mode, botId, playerColor, timeId, onHome, onNav }) 
         }}>{t.resign}</button>
         <button onClick={() => finish("agreed", null)}>{t.draw}</button>
         <button onClick={onHome}>{t.newGame}</button>
+      </div>
       </div>
       <div className="row">
         <button onClick={() => copy(exportPgn(game))}>{t.exportPgn}</button>
@@ -535,6 +608,14 @@ function Settings({ t, settings, updateSettings, onNav }) {
       <div className="row">
         <button className={settings.locale === "de" ? "primary" : ""} onClick={() => updateSettings({ locale: "de" })}>Deutsch</button>
         <button className={settings.locale === "en" ? "primary" : ""} onClick={() => updateSettings({ locale: "en" })}>English</button>
+      </div>
+      <div className="card stack">
+        <strong>Familienprofil</strong>
+        <p className="muted">Das Kinderprofil bleibt in derselben App. Chat und Forum sind dann gesperrt.</p>
+        <div className="row">
+          <button className={settings.familyRole !== "child" ? "primary" : ""} onClick={() => updateSettings({ familyRole: "adult", familyName: settings.familyName || "Ich" })}>Erwachsen</button>
+          <button className={settings.familyRole === "child" ? "primary" : ""} onClick={() => updateSettings({ familyRole: "child", familyName: settings.familyName || "Kind" })}>Kind</button>
+        </div>
       </div>
       <Nav t={t} onNav={onNav} />
     </section>

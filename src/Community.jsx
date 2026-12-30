@@ -14,7 +14,7 @@ async function api(path, { method = "GET", token, body } = {}) {
   return data;
 }
 
-export function Community({ onNav }) {
+export function Community({ onNav, childProfile = false }) {
   const token = localStorage.getItem("zugwerk-token") || "";
   const [name, setName] = useState("");
   const [text, setText] = useState("");
@@ -35,8 +35,19 @@ export function Community({ onNav }) {
   }
 
   useEffect(() => {
+    if (childProfile) return;
     refresh().catch((error) => setNotice(error.message));
-  }, []);
+  }, [childProfile]);
+
+  if (childProfile) {
+    return (
+      <section className="stack">
+        <h1>Community</h1>
+        <p>Dieses Familienprofil ist ein Kinderprofil. Chat, Forum und Clubs bleiben gesperrt.</p>
+        <button onClick={() => onNav("home")}>Start</button>
+      </section>
+    );
+  }
 
   async function run(action) {
     try {
