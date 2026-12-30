@@ -18,6 +18,8 @@ import {
 import { playTone } from "./sound.js";
 import { loadStore, saveGame, saveStore } from "./storage.js";
 import { Online } from "./Online.jsx";
+import { Analysis } from "./Analysis.jsx";
+import { Learn } from "./Learn.jsx";
 
 const TIMES = [
   { id: "none", label: "none", ms: 0 },
@@ -110,6 +112,18 @@ export function App() {
       {screen === "archive" && <Archive t={t} onNav={setScreen} />}
       {screen === "settings" && <Settings t={t} settings={settings} updateSettings={updateSettings} onNav={setScreen} />}
       {screen === "online" && <Online t={t} pieces={settings.pieces} onNav={setScreen} />}
+      {screen === "learn" && (
+        <section className="stack">
+          <Learn locale={settings.locale} pieces={settings.pieces} />
+          <button onClick={() => setScreen("home")}>{t.home}</button>
+        </section>
+      )}
+      {screen === "analysis" && (
+        <section className="stack">
+          <Analysis locale={settings.locale} level={settings.level} />
+          <button onClick={() => setScreen("home")}>{t.home}</button>
+        </section>
+      )}
     </div>
   );
 }
@@ -171,6 +185,8 @@ function Home(props) {
       </div>
       <button className="primary" onClick={onStart}>{t.begin}</button>
       <button onClick={() => onNav("online")}>Online</button>
+      <button onClick={() => onNav("learn")}>Lernen</button>
+      <button onClick={() => onNav("analysis")}>Analyse</button>
       <Nav t={t} onNav={onNav} />
     </section>
   );
