@@ -6,6 +6,7 @@ import { openDb } from "./db.js";
 import { updateRating } from "./glicko2.js";
 import { createCorrespondence } from "./correspondence.js";
 import { createCommunity } from "./community.js";
+import { analyseFen, stockfishPath } from "./stockfish.js";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const PORT = Number(process.env.PORT || 8787);
@@ -238,6 +239,22 @@ const server = createServer(async (req, res) => {
         WHERE ratings.pool = ? AND users.deleted_at IS NULL AND users.role != 'child'
         ORDER BY ratings.rating DESC LIMIT 50`).all(pool);
       json(res, 200, { pool, rows });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/analyse") {
+      const body = await readBody(req);
+      const fen = String(body.fen || "").trim();
+      if (!fen) return json(res, 400, { error: "FEN fehlt." });
+      try {
+        const result = await analyseFen(fen, 12);
+        json(res, 200, result);
+      } catch (error) {
+        json(res, 503, { error: error.message });
+      }
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/engine") {
+      json(res, 200, { stockfish: Boolean(stockfishPath()) });
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/live") {

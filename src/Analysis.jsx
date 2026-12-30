@@ -78,17 +78,38 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
   const [review, setReview] = useState(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [engineNote, setEngineNote] = useState("");
   const t = COPY[locale];
-  const note = ENGINE_NOTE[locale];
+  const note = engineNote || ENGINE_NOTE[locale];
   const percent = position ? evalBarPercent(position.score) : 50;
   const coachLines = useMemo(
     () => (review ? coachForReview(review, { locale, level }) : []),
     [review, locale, level],
   );
 
-  function runPosition() {
+  async function runPosition() {
     setBusy(true);
     setNotice(t.working);
+    try {
+      const response = await fetch("/api/analyse", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ fen: fen.trim() }),
+      });
+      const data = await response.json();
+      if (response.ok && data.best) {
+        const cp = data.score?.type === "mate" ? (data.score.value > 0 ? 10000 : -10000) : (data.score?.value || 0);
+        setPosition({ score: cp, label: data.score?.type === "mate" ? `Matt in ${Math.abs(data.score.value)}` : (cp / 100).toFixed(1) });
+        setLine(data.pv || [data.best]);
+        setCandidates([{ san: data.best }]);
+        setEngineNote(locale === "en" ? "Evaluation by Stockfish 19 on the server." : "Bewertung durch Stockfish 19 auf dem Server.");
+        setNotice("");
+        setBusy(false);
+        return;
+      }
+    } catch {
+      // Lokale Engine bleibt der Fallback.
+    }
     window.setTimeout(() => {
       try {
         const next = evaluatePosition(fen.trim());
@@ -160,7 +181,7 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
           </div>
           <strong>{position.label}</strong>
           <p>{t.best}: {line.join(" ") || candidates.map((move) => move.san).join(" ") || "—"}</p>
-          {candidates[0] && (
+          {candidates[0] && !engineNote && (
             <p className="muted">
               {coachExplain(
                 {

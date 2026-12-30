@@ -41,6 +41,9 @@ export function Watch({ pieces = "drawn", onNav }) {
       {games.map((game) => (
         <button key={game.id} onClick={() => setCurrent(game)}>{game.white} gegen {game.black}</button>
       ))}
+      {board && current && (
+        <p className="clocks"><span>{current.black} {Math.ceil(current.blackMs / 1000)}s</span><span>{current.white} {Math.ceil(current.whiteMs / 1000)}s</span></p>
+      )}
       {board && (
         <div className="board">
           {squares.map((square) => {

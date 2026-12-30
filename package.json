@@ -9,7 +9,7 @@
     "server": "node server/index.js",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node scripts/check-phase0.mjs && node --test tests/rules.test.mjs tests/bots.test.mjs tests/glicko.test.mjs tests/online.test.mjs tests/analysis.test.mjs tests/learn.test.mjs tests/compete.test.mjs tests/correspondence.test.mjs tests/puzzles.test.mjs tests/variants.test.mjs tests/community.test.mjs tests/live.test.mjs"
+    "test": "node scripts/check-phase0.mjs && node --test tests/rules.test.mjs tests/bots.test.mjs tests/glicko.test.mjs tests/online.test.mjs tests/analysis.test.mjs tests/learn.test.mjs tests/compete.test.mjs tests/correspondence.test.mjs tests/puzzles.test.mjs tests/variants.test.mjs tests/community.test.mjs tests/live.test.mjs tests/stockfish.test.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
