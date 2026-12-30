@@ -16,4 +16,4 @@ Dann `http://127.0.0.1:5173/` öffnen.
 npm test
 ```
 
-Lokal: `docs/phase-1/START.md`. Online: `docs/phase-2/START.md`. Weitere Bildschirme: `docs/phase-3/START.md`.
+Lokal: `docs/phase-1/START.md`. Online: `docs/phase-2/START.md`. Weitere Bildschirme: `docs/phase-3/START.md`. Community: unter Online anmelden, dann Community öffnen. Offene Punkte: `docs/phase-4/OFFEN.md`.

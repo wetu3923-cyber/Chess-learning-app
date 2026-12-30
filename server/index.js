@@ -4,10 +4,14 @@ import { Chess } from "chess.js";
 import { WebSocketServer } from "ws";
 import { openDb } from "./db.js";
 import { updateRating } from "./glicko2.js";
+import { createCorrespondence } from "./correspondence.js";
+import { createCommunity } from "./community.js";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const PORT = Number(process.env.PORT || 8787);
 const db = openDb(process.env.ZUGWERK_DB || "data/zugwerk.sqlite");
+const correspondence = createCorrespondence(db, { origin: process.env.ZUGWERK_ORIGIN || "http://127.0.0.1:5173" });
+const community = createCommunity(db);
 const sockets = new Map();
 
 function id() {
@@ -224,6 +228,59 @@ const server = createServer(async (req, res) => {
         ORDER BY ratings.rating DESC LIMIT 50`).all(pool);
       json(res, 200, { pool, rows });
       return;
+    }
+    if (url.pathname.startsWith("/api/correspondence")) {
+      const body = req.method === "POST" ? await readBody(req) : {};
+      const identity = { userId: user?.id, token: body.token || url.searchParams.get("token"), gameId: body.gameId };
+      try {
+        if (req.method === "POST" && url.pathname === "/api/correspondence") {
+          json(res, 200, correspondence.createGame({ userId: user?.id, daysPerMove: body.daysPerMove }));
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/api/correspondence/open") {
+          json(res, 200, correspondence.openGame({ ...identity, token: body.token || body.inviteToken }));
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/api/correspondence/move") {
+          json(res, 200, correspondence.move({ ...identity, from: body.from, to: body.to, promotion: body.promotion, uci: body.uci }));
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/api/correspondence/vacation") {
+          json(res, 200, correspondence.setVacation({ ...identity, on: body.on }));
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/api/correspondence/conditionals") {
+          json(res, 200, correspondence.setConditionals({ ...identity, lines: body.lines }));
+          return;
+        }
+        if (req.method === "GET" && url.pathname === "/api/correspondence/invite") {
+          json(res, 200, correspondence.inviteLink({ gameId: url.searchParams.get("gameId"), origin: "http://127.0.0.1:5173" }));
+          return;
+        }
+      } catch (error) {
+        json(res, error.status === "not_found" ? 404 : 400, { error: error.message });
+        return;
+      }
+    }
+    if (url.pathname.startsWith("/api/friends") || url.pathname.startsWith("/api/chat") || url.pathname.startsWith("/api/clubs") || url.pathname.startsWith("/api/forum") || url.pathname === "/api/block" || url.pathname === "/api/report") {
+      try {
+        if (req.method === "GET" && url.pathname === "/api/clubs") return json(res, 200, { clubs: community.listClubs() });
+        if (req.method === "GET" && url.pathname === "/api/forum") return json(res, 200, { posts: community.listForum() });
+        if (!user) return json(res, 401, { error: "Nicht angemeldet." });
+        const body = req.method === "POST" ? await readBody(req) : {};
+        if (req.method === "GET" && url.pathname === "/api/friends") return json(res, 200, { friends: community.listFriends(user) });
+        if (req.method === "POST" && url.pathname === "/api/friends") return json(res, 200, community.addFriend(user, body.name));
+        if (req.method === "POST" && url.pathname === "/api/chat") return json(res, 200, community.sendMessage(user, body.name, body.body));
+        if (req.method === "GET" && url.pathname === "/api/chat") return json(res, 200, { messages: community.listMessages(user, url.searchParams.get("with")) });
+        if (req.method === "POST" && url.pathname === "/api/clubs") return json(res, 200, community.createClub(user, body.name));
+        if (req.method === "POST" && url.pathname === "/api/clubs/join") return json(res, 200, community.joinClub(user, body.id));
+        if (req.method === "POST" && url.pathname === "/api/forum") return json(res, 200, community.postForum(user, body.title, body.body));
+        if (req.method === "POST" && url.pathname === "/api/block") return json(res, 200, community.block(user, body.name));
+        if (req.method === "POST" && url.pathname === "/api/report") return json(res, 200, community.report(user, body.name, body.reason));
+      } catch (error) {
+        json(res, error.status || 400, { error: error.message });
+        return;
+      }
     }
     if (req.method === "GET" && url.pathname.startsWith("/api/game/")) {
       const game = loadGame(url.pathname.slice("/api/game/".length));

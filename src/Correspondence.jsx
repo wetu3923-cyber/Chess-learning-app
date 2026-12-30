@@ -95,6 +95,7 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
   const [tokenInput, setTokenInput] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [serverInvite, setServerInvite] = useState("");
 
   const game = gameId ? store.games[gameId] : null;
   const board = game ? new Chess(game.fen) : null;
@@ -236,6 +237,24 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
       {!game && (
         <div className="card stack">
           <button className="primary" onClick={createGame}>Fernpartie anlegen</button>
+          <button onClick={async () => {
+            try {
+              const token = localStorage.getItem("zugwerk-token");
+              const response = await fetch("/api/correspondence", {
+                method: "POST",
+                headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+                body: JSON.stringify({}),
+              });
+              const data = await response.json();
+              if (!response.ok) throw new Error(data.error || "Serverpartie fehlgeschlagen");
+              const invite = await fetch(`/api/correspondence/invite?gameId=${data.game.id}`).then((item) => item.json());
+              setServerInvite(invite.url || data.inviteToken);
+              setNotice("Serverpartie angelegt. Der Link gilt für diese eine Partie.");
+            } catch (err) {
+              setError(err.message);
+            }
+          }}>Fernpartie auf dem Server</button>
+          {serverInvite && <p>{serverInvite}</p>}
           <input aria-label="Einladungstoken" placeholder="Einladungstoken" value={tokenInput} onChange={(event) => setTokenInput(event.target.value)} />
           <button onClick={() => openInvite(tokenInput.trim())}>Als Gast öffnen</button>
         </div>

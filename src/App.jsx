@@ -24,6 +24,7 @@ import { Compete } from "./Compete.jsx";
 import { Correspondence } from "./Correspondence.jsx";
 import { Puzzles } from "./Puzzles.jsx";
 import { Variants } from "./Variants.jsx";
+import { Community } from "./Community.jsx";
 
 const TIMES = [
   { id: "none", label: "none", ms: 0 },
@@ -137,6 +138,7 @@ export function App() {
       {screen === "correspondence" && (
         <Correspondence t={t} pieces={settings.pieces} onNav={setScreen} />
       )}
+      {screen === "community" && <Community onNav={setScreen} />}
       {screen === "compete" && (
         <section className="stack">
           <Compete />
@@ -216,6 +218,7 @@ function Home(props) {
       <button onClick={() => onNav("puzzles")}>Puzzles</button>
       <button onClick={() => onNav("variants")}>Varianten</button>
       <button onClick={() => onNav("correspondence")}>Fernschach</button>
+      <button onClick={() => onNav("community")}>Community</button>
       <Nav t={t} onNav={onNav} />
     </section>
   );
