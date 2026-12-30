@@ -1,0 +1,146 @@
+import { useEffect, useState } from "react";
+import { Chess } from "chess.js";
+import { Piece } from "./pieces.jsx";
+import { squareName } from "./rules.js";
+
+async function api(path, { method = "GET", token, body } = {}) {
+  const response = await fetch(path, {
+    method,
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return response.json();
+}
+
+export function Online({ t, pieces, onNav }) {
+  const [token, setToken] = useState(() => localStorage.getItem("zugwerk-token") || "");
+  const [form, setForm] = useState({ email: "", password: "", name: "", birthYear: "1990" });
+  const [error, setError] = useState("");
+  const [game, setGame] = useState(null);
+  const [color, setColor] = useState("w");
+  const [selected, setSelected] = useState(null);
+  const [me, setMe] = useState(null);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    api("/api/me", { token }).then((body) => {
+      if (body.user) setMe(body);
+      else {
+        localStorage.removeItem("zugwerk-token");
+        setToken("");
+      }
+    });
+    return undefined;
+  }, [token]);
+
+  useEffect(() => {
+    if (!token || !game) return undefined;
+    const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?token=${token}&game=${game.id}`);
+    socket.addEventListener("message", (event) => {
+      const message = JSON.parse(event.data);
+      if (message.type === "state") setGame(message.game);
+      if (message.type === "error") setError(message.error);
+    });
+    const poll = setInterval(() => {
+      api(`/api/game/${game.id}`).then((body) => {
+        if (body.game) setGame(body.game);
+      });
+    }, 1000);
+    return () => {
+      socket.close();
+      clearInterval(poll);
+    };
+  }, [token, game?.id]);
+
+  async function submit(path) {
+    const body = await api(path, { method: "POST", body: { ...form, birthYear: Number(form.birthYear) } });
+    if (!body.token) {
+      setError(body.error || "Fehler");
+      return;
+    }
+    localStorage.setItem("zugwerk-token", body.token);
+    setToken(body.token);
+    setError("");
+  }
+
+  async function seek() {
+    const body = await api("/api/seek", { method: "POST", token, body: { pool: "blitz" } });
+    if (!body.game) {
+      setError(body.error || "Suche fehlgeschlagen");
+      return;
+    }
+    setColor(body.color);
+    setGame(body.game);
+  }
+
+  function clickSquare(square) {
+    if (!game || game.status !== "active") return;
+    const chess = new Chess(game.fen);
+    if (chess.turn() !== color) return;
+    if (selected && selected !== square) {
+      const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?token=${token}&game=${game.id}`);
+      socket.addEventListener("open", () => {
+        socket.send(JSON.stringify({ type: "move", from: selected, to: square, promotion: "q" }));
+        socket.close();
+      });
+      setSelected(null);
+      return;
+    }
+    setSelected(square);
+  }
+
+  const squares = [];
+  for (let rank = 0; rank < 8; rank += 1) {
+    for (let file = 0; file < 8; file += 1) squares.push(squareName(file, rank, color === "b"));
+  }
+  const board = game ? new Chess(game.fen) : null;
+
+  return (
+    <section className="stack">
+      <h1>Online</h1>
+      {!token && (
+        <div className="card stack">
+          <input aria-label="E-Mail" placeholder="E-Mail" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+          <input aria-label="Name" placeholder="Name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+          <input aria-label="Geburtsjahr" placeholder="Geburtsjahr" value={form.birthYear} onChange={(event) => setForm({ ...form, birthYear: event.target.value })} />
+          <input aria-label="Passwort" placeholder="Passwort" type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
+          <button className="primary" onClick={() => submit("/api/register")}>Registrieren</button>
+          <button onClick={() => submit("/api/login")}>Anmelden</button>
+        </div>
+      )}
+      {token && me && <p>{me.user.name} · {me.user.role === "child" ? "Kinderprofil" : "Profil"}</p>}
+      {token && !game && <button className="primary" onClick={seek}>Blitz suchen</button>}
+      {game && <p>{game.status === "waiting" ? "Warte auf Gegner" : game.status === "active" ? "Partie läuft" : game.status === "finished" ? `Partie beendet ${game.result || ""}` : game.status}</p>}
+      {game && board && (
+        <div className="board">
+          {squares.map((square) => {
+            const piece = board.get(square);
+            const file = square.charCodeAt(0) - 97;
+            const rank = Number(square[1]);
+            return (
+              <button key={square} data-square={square} className={`square ${(file + rank) % 2 === 0 ? "dark" : "light"} ${selected === square ? "selected" : ""}`} aria-label={square} onClick={() => clickSquare(square)}>
+                {piece && <Piece type={piece.type} color={piece.color} setName={pieces} />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {game && <p className="clocks"><span>{Math.ceil(game.blackMs / 1000)}s</span><span>{Math.ceil(game.whiteMs / 1000)}s</span></p>}
+      {token && (
+        <button onClick={async () => {
+          await api("/api/account", { method: "DELETE", token });
+          localStorage.removeItem("zugwerk-token");
+          setToken("");
+          setGame(null);
+          setMe(null);
+          setForm({ email: "", password: "", name: "", birthYear: "1990" });
+        }}>Konto löschen</button>
+      )}
+      {error && <p className="banner">{error}</p>}
+      <button onClick={() => onNav("home")}>{t.home}</button>
+    </section>
+  );
+}

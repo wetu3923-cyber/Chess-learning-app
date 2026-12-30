@@ -1,6 +1,6 @@
 # Funktions-Checkliste
 
-Stand: Phase 1, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fertig`.
+Stand: Phase 2, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fertig`.
 
 `konzept` heißt: in Phase 0 entschieden und beschrieben, noch nicht gebaut.
 `fertig` erst, wenn die Funktion läuft und der zugehörige Test ausgeführt wurde.
@@ -28,9 +28,9 @@ Stand: Phase 1, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fert
 
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
-| S01 | Online Bullet | 2 | geplant |
-| S02 | Online Blitz | 2 | geplant |
-| S03 | Online Rapid | 2 | geplant |
+| S01 | Online Bullet | 2 | teilweise |
+| S02 | Online Blitz | 2 | teilweise |
+| S03 | Online Rapid | 2 | teilweise |
 | S04 | Eigene Zeitkontrollen | 2 | geplant |
 | S05 | Fernschach | 2 | geplant |
 | S06 | Urlaubsmodus | 2 | geplant |
@@ -52,8 +52,8 @@ Stand: Phase 1, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fert
 
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
-| W01 | Glicko-2 je Zeitkontrolle | 2 | geplant |
-| W02 | Faires Matchmaking | 2 | geplant |
+| W01 | Glicko-2 je Zeitkontrolle | 2 | fertig |
+| W02 | Faires Matchmaking | 2 | teilweise |
 | W03 | Ranglisten | 2 | geplant |
 | W04 | Wochenligen | 4 | geplant |
 | W05 | Arena-Turniere | 4 | geplant |
@@ -92,7 +92,7 @@ Stand: Phase 1, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fert
 
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
-| C01 | Profile | 2 | geplant |
+| C01 | Profile | 2 | teilweise |
 | C02 | Freunde | 4 | geplant |
 | C03 | Chat | 4 | geplant |
 | C04 | Clubs | 4 | geplant |
@@ -115,17 +115,17 @@ Stand: Phase 1, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fert
 | D06 | Große Schrift | 1 | teilweise |
 | D07 | Deutsch und Englisch | 1 | teilweise |
 | D08 | Onboarding mit Niveauabfrage | 1 | fertig |
-| T01 | Server prüft jeden Zug | 2 | konzept |
-| T02 | Server führt die Uhr | 2 | konzept |
-| T03 | Wiederverbinden | 2 | geplant |
+| T01 | Server prüft jeden Zug | 2 | fertig |
+| T02 | Server führt die Uhr | 2 | fertig |
+| T03 | Wiederverbinden | 2 | fertig |
 | T04 | Offline-Modus | 1 | geplant |
 | T05 | 60 fps am Brett | 1 | geplant |
-| T06 | Sichere Anmeldung | 2 | geplant |
+| T06 | Sichere Anmeldung | 2 | teilweise |
 | T07 | Anti-Cheat | 2 | konzept |
 | T08 | Melden und Blockieren | 4 | geplant |
-| T09 | DSGVO | 2 | konzept |
-| T10 | Kinderschutz | 2 | konzept |
-| T11 | Kontolöschung in der App | 2 | geplant |
+| T09 | DSGVO | 2 | teilweise |
+| T10 | Kinderschutz | 2 | teilweise |
+| T11 | Kontolöschung in der App | 2 | fertig |
 | T12 | Lizenzprüfung Stockfish und Bibliotheken | 0 | konzept |
 | M01 | Faires Bezahlmodell ohne Pay-to-win | 0 | konzept |
 

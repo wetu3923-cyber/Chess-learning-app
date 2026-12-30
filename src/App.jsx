@@ -17,6 +17,7 @@ import {
 } from "./rules.js";
 import { playTone } from "./sound.js";
 import { loadStore, saveGame, saveStore } from "./storage.js";
+import { Online } from "./Online.jsx";
 
 const TIMES = [
   { id: "none", label: "none", ms: 0 },
@@ -108,6 +109,7 @@ export function App() {
       )}
       {screen === "archive" && <Archive t={t} onNav={setScreen} />}
       {screen === "settings" && <Settings t={t} settings={settings} updateSettings={updateSettings} onNav={setScreen} />}
+      {screen === "online" && <Online t={t} pieces={settings.pieces} onNav={setScreen} />}
     </div>
   );
 }
@@ -168,6 +170,7 @@ function Home(props) {
         ))}
       </div>
       <button className="primary" onClick={onStart}>{t.begin}</button>
+      <button onClick={() => onNav("online")}>Online</button>
       <Nav t={t} onNav={onNav} />
     </section>
   );

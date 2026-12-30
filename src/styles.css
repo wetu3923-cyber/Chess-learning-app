@@ -154,6 +154,15 @@ h1 { font-size: 2rem; letter-spacing: -0.03em; }
 
 [data-theme="dark"] .banner { background: #3a2c20; color: #f3e6d4; }
 
+input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 0 10px;
+}
+
 textarea {
   width: 100%;
   min-height: 110px;
