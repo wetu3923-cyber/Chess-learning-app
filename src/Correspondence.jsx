@@ -140,11 +140,45 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
     setNotice("Partie angelegt. Der Link gilt für diese eine Partie.");
   }
 
-  function openInvite(token) {
+  async function openInvite(token) {
+    try {
+      const response = await fetch("/api/correspondence/open", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = await response.json();
+      if (response.ok && data.game) {
+        const next = loadStore();
+        next.games[data.game.id] = {
+          id: data.game.id,
+          inviteToken: token,
+          server: true,
+          guestToken: data.guestToken,
+          fen: data.game.fen,
+          pgn: data.game.pgn || "",
+          moves: data.game.moves || "",
+          status: data.game.status,
+          result: data.game.result || "*",
+          whiteVacation: Boolean(data.game.whiteVacation),
+          blackVacation: Boolean(data.game.blackVacation),
+          conditionals: { w: [], b: [] },
+          blackJoined: true,
+        };
+        persist(next);
+        setGameId(data.game.id);
+        setSeat(data.seat || "b");
+        setError("");
+        setNotice("Serverpartie geöffnet.");
+        return;
+      }
+    } catch {
+      // Lokale Einladung bleibt der Fallback.
+    }
     const next = loadStore();
     const found = Object.values(next.games).find((item) => item.inviteToken === token);
     if (!found) {
-      setError("Keine lokale Partie zu diesem Token. Ohne eingehängten Server bleibt die Einladung auf diesem Gerät.");
+      setError("Keine Partie zu diesem Token.");
       setTokenInput(token);
       return;
     }
@@ -166,7 +200,7 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
     persist(next);
   }
 
-  function clickSquare(square) {
+  async function clickSquare(square) {
     if (!game || game.status !== "active" || !board) return;
     if (board.turn() !== seat) return;
     if ((seat === "w" && game.whiteVacation) || (seat === "b" && game.blackVacation)) {
@@ -184,6 +218,28 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
       setSelected(null);
       if (!played) {
         setError("Illegaler Zug.");
+        return;
+      }
+      if (game.server) {
+        const token = localStorage.getItem("zugwerk-token");
+        const response = await fetch("/api/correspondence/move", {
+          method: "POST",
+          headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ gameId: game.id, token: game.guestToken, from: selected, to: square, promotion: "q" }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          setError(data.error || "Zug abgelehnt.");
+          return;
+        }
+        updateGame((current) => {
+          current.fen = data.game.fen;
+          current.pgn = data.game.pgn || "";
+          current.moves = data.game.moves || "";
+          current.status = data.game.status;
+          current.result = data.game.result;
+        });
+        setError("");
         return;
       }
       updateGame((current) => {
@@ -249,6 +305,25 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
               if (!response.ok) throw new Error(data.error || "Serverpartie fehlgeschlagen");
               const invite = await fetch(`/api/correspondence/invite?gameId=${data.game.id}`).then((item) => item.json());
               setServerInvite(invite.url || data.inviteToken);
+              const next = loadStore();
+              next.games[data.game.id] = {
+                id: data.game.id,
+                inviteToken: data.inviteToken,
+                server: true,
+                guestToken: data.guestToken,
+                fen: data.game.fen,
+                pgn: data.game.pgn || "",
+                moves: data.game.moves || "",
+                status: data.game.status,
+                result: data.game.result || "*",
+                whiteVacation: Boolean(data.game.whiteVacation),
+                blackVacation: Boolean(data.game.blackVacation),
+                conditionals: { w: [], b: [] },
+                blackJoined: false,
+              };
+              persist(next);
+              setGameId(data.game.id);
+              setSeat("w");
               setNotice("Serverpartie angelegt. Der Link gilt für diese eine Partie.");
             } catch (err) {
               setError(err.message);
