@@ -1,6 +1,6 @@
 # Funktions-Checkliste
 
-Stand: Phase 2, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fertig`.
+Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fertig`.
 
 `konzept` heißt: in Phase 0 entschieden und beschrieben, noch nicht gebaut.
 `fertig` erst, wenn die Funktion läuft und der zugehörige Test ausgeführt wurde.
@@ -32,21 +32,21 @@ Stand: Phase 2, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fert
 | S02 | Online Blitz | 2 | teilweise |
 | S03 | Online Rapid | 2 | teilweise |
 | S04 | Eigene Zeitkontrollen | 2 | geplant |
-| S05 | Fernschach | 2 | geplant |
-| S06 | Urlaubsmodus | 2 | geplant |
-| S07 | Bedingte Züge | 2 | geplant |
-| S08 | Freunde per Link | 2 | geplant |
-| S09 | Freunde per QR-Code | 2 | geplant |
+| S05 | Fernschach | 2 | teilweise |
+| S06 | Urlaubsmodus | 2 | teilweise |
+| S07 | Bedingte Züge | 2 | teilweise |
+| S08 | Freunde per Link | 2 | teilweise |
+| S09 | Freunde per QR-Code | 2 | teilweise |
 | S10 | Zwei Spieler an einem Gerät | 1 | fertig |
 | S11 | Mindestens 20 Bots mit Persönlichkeit, Stil und Stärke | 1 | fertig |
-| S12 | Chess960 | 4 | geplant |
-| S13 | Crazyhouse | 4 | geplant |
-| S14 | Bughouse | 4 | geplant |
-| S15 | 3-Check | 4 | geplant |
-| S16 | King of the Hill | 4 | geplant |
-| S17 | 4-Spieler | 4 | geplant |
-| S18 | Atomic | 4 | geplant |
-| S19 | Nebel des Krieges | 4 | geplant |
+| S12 | Chess960 | 4 | teilweise |
+| S13 | Crazyhouse | 4 | teilweise |
+| S14 | Bughouse | 4 | teilweise |
+| S15 | 3-Check | 4 | teilweise |
+| S16 | King of the Hill | 4 | teilweise |
+| S17 | 4-Spieler | 4 | teilweise |
+| S18 | Atomic | 4 | teilweise |
+| S19 | Nebel des Krieges | 4 | teilweise |
 
 ## Wettbewerb
 
@@ -54,36 +54,36 @@ Stand: Phase 2, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fert
 | --- | --- | --- | --- |
 | W01 | Glicko-2 je Zeitkontrolle | 2 | fertig |
 | W02 | Faires Matchmaking | 2 | teilweise |
-| W03 | Ranglisten | 2 | geplant |
-| W04 | Wochenligen | 4 | geplant |
-| W05 | Arena-Turniere | 4 | geplant |
-| W06 | Schweizer Turniere | 4 | geplant |
-| W07 | K.-o.-Turniere | 4 | geplant |
+| W03 | Ranglisten | 2 | teilweise |
+| W04 | Wochenligen | 4 | teilweise |
+| W05 | Arena-Turniere | 4 | teilweise |
+| W06 | Schweizer Turniere | 4 | teilweise |
+| W07 | K.-o.-Turniere | 4 | teilweise |
 
 ## Lernen
 
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
-| L01 | Puzzles nach Thema und Niveau | 3 | geplant |
-| L02 | Tagespuzzle | 3 | geplant |
-| L03 | Puzzle-Zeitmodus | 3 | geplant |
+| L01 | Puzzles nach Thema und Niveau | 3 | fertig |
+| L02 | Tagespuzzle | 3 | fertig |
+| L03 | Puzzle-Zeitmodus | 3 | teilweise |
 | L04 | Puzzle-Duelle | 3 | geplant |
-| L05 | Lektionen Anfänger bis Fortgeschrittene | 4 | geplant |
-| L06 | Eröffnungs-Explorer | 3 | geplant |
-| L07 | Endspieltraining | 3 | geplant |
-| L08 | Koordinatentraining | 3 | geplant |
-| L09 | Visualisierungstraining | 3 | geplant |
-| L10 | KI-Coach in einfacher Sprache | 3 | geplant |
+| L05 | Lektionen Anfänger bis Fortgeschrittene | 4 | fertig |
+| L06 | Eröffnungs-Explorer | 3 | fertig |
+| L07 | Endspieltraining | 3 | teilweise |
+| L08 | Koordinatentraining | 3 | fertig |
+| L09 | Visualisierungstraining | 3 | teilweise |
+| L10 | KI-Coach in einfacher Sprache | 3 | teilweise |
 
 ## Analyse
 
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
-| A01 | Engine-Analyse mit Bewertungsbalken | 3 | geplant |
-| A02 | Beste Varianten | 3 | geplant |
-| A03 | Partie-Review mit Genauigkeit | 3 | geplant |
-| A04 | Fehlerklassen | 3 | geplant |
-| A05 | Schlüsselmomente | 3 | geplant |
+| A01 | Engine-Analyse mit Bewertungsbalken | 3 | fertig |
+| A02 | Beste Varianten | 3 | fertig |
+| A03 | Partie-Review mit Genauigkeit | 3 | teilweise |
+| A04 | Fehlerklassen | 3 | teilweise |
+| A05 | Schlüsselmomente | 3 | teilweise |
 | A06 | Statistik Eröffnungen | 3 | geplant |
 | A07 | Statistik Zeitnutzung | 3 | geplant |
 | A08 | Statistik Schwächen | 3 | geplant |

@@ -21,6 +21,9 @@ import { Online } from "./Online.jsx";
 import { Analysis } from "./Analysis.jsx";
 import { Learn } from "./Learn.jsx";
 import { Compete } from "./Compete.jsx";
+import { Correspondence } from "./Correspondence.jsx";
+import { Puzzles } from "./Puzzles.jsx";
+import { Variants } from "./Variants.jsx";
 
 const TIMES = [
   { id: "none", label: "none", ms: 0 },
@@ -119,6 +122,21 @@ export function App() {
           <button onClick={() => setScreen("home")}>{t.home}</button>
         </section>
       )}
+      {screen === "puzzles" && (
+        <section className="stack">
+          <Puzzles pieces={settings.pieces} />
+          <button onClick={() => setScreen("home")}>{t.home}</button>
+        </section>
+      )}
+      {screen === "variants" && (
+        <section className="stack">
+          <Variants />
+          <button onClick={() => setScreen("home")}>{t.home}</button>
+        </section>
+      )}
+      {screen === "correspondence" && (
+        <Correspondence t={t} pieces={settings.pieces} onNav={setScreen} />
+      )}
       {screen === "compete" && (
         <section className="stack">
           <Compete />
@@ -195,6 +213,9 @@ function Home(props) {
       <button onClick={() => onNav("learn")}>Lernen</button>
       <button onClick={() => onNav("analysis")}>Analyse</button>
       <button onClick={() => onNav("compete")}>Turniere</button>
+      <button onClick={() => onNav("puzzles")}>Puzzles</button>
+      <button onClick={() => onNav("variants")}>Varianten</button>
+      <button onClick={() => onNav("correspondence")}>Fernschach</button>
       <Nav t={t} onNav={onNav} />
     </section>
   );
