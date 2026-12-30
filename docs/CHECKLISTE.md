@@ -1,6 +1,6 @@
 # Funktions-Checkliste
 
-Stand: Phase 0, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fertig`.
+Stand: Phase 1, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fertig`.
 
 `konzept` heißt: in Phase 0 entschieden und beschrieben, noch nicht gebaut.
 `fertig` erst, wenn die Funktion läuft und der zugehörige Test ausgeführt wurde.
@@ -9,20 +9,20 @@ Stand: Phase 0, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fert
 
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
-| R01 | Rochade | 1 | geplant |
-| R02 | En passant | 1 | geplant |
-| R03 | Umwandlung | 1 | geplant |
-| R04 | Patt | 1 | geplant |
-| R05 | Dreifache Stellungswiederholung | 1 | geplant |
-| R06 | 50-Züge-Regel | 1 | geplant |
-| R07 | Ungenügendes Material | 1 | geplant |
-| R08 | Ziehen per Tippen | 1 | geplant |
-| R09 | Ziehen per Wischen | 1 | geplant |
-| R10 | Premoves | 1 | geplant |
-| R11 | Zugbestätigung | 1 | geplant |
-| R12 | Pfeile und Markierungen | 1 | geplant |
-| R13 | PGN-Import und -Export | 1 | geplant |
-| R14 | FEN-Import und -Export | 1 | geplant |
+| R01 | Rochade | 1 | fertig |
+| R02 | En passant | 1 | fertig |
+| R03 | Umwandlung | 1 | fertig |
+| R04 | Patt | 1 | fertig |
+| R05 | Dreifache Stellungswiederholung | 1 | fertig |
+| R06 | 50-Züge-Regel | 1 | fertig |
+| R07 | Ungenügendes Material | 1 | fertig |
+| R08 | Ziehen per Tippen | 1 | fertig |
+| R09 | Ziehen per Wischen | 1 | fertig |
+| R10 | Premoves | 1 | teilweise |
+| R11 | Zugbestätigung | 1 | fertig |
+| R12 | Pfeile und Markierungen | 1 | teilweise |
+| R13 | PGN-Import und -Export | 1 | teilweise |
+| R14 | FEN-Import und -Export | 1 | fertig |
 
 ## Spielmodi
 
@@ -37,8 +37,8 @@ Stand: Phase 0, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fert
 | S07 | Bedingte Züge | 2 | geplant |
 | S08 | Freunde per Link | 2 | geplant |
 | S09 | Freunde per QR-Code | 2 | geplant |
-| S10 | Zwei Spieler an einem Gerät | 1 | geplant |
-| S11 | Mindestens 20 Bots mit Persönlichkeit, Stil und Stärke | 1 | geplant |
+| S10 | Zwei Spieler an einem Gerät | 1 | fertig |
+| S11 | Mindestens 20 Bots mit Persönlichkeit, Stil und Stärke | 1 | fertig |
 | S12 | Chess960 | 4 | geplant |
 | S13 | Crazyhouse | 4 | geplant |
 | S14 | Bughouse | 4 | geplant |
@@ -108,13 +108,13 @@ Stand: Phase 0, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fert
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
 | D01 | Einhandbedienung | 1 | konzept |
-| D02 | Hell- und Dunkelmodus | 1 | geplant |
-| D03 | Mehrere Brett- und Figurensätze | 1 | geplant |
-| D04 | Screenreader | 1 | geplant |
-| D05 | Farbschwäche-Paletten | 1 | geplant |
-| D06 | Große Schrift | 1 | geplant |
-| D07 | Deutsch und Englisch | 1 | geplant |
-| D08 | Onboarding mit Niveauabfrage | 1 | geplant |
+| D02 | Hell- und Dunkelmodus | 1 | fertig |
+| D03 | Mehrere Brett- und Figurensätze | 1 | teilweise |
+| D04 | Screenreader | 1 | teilweise |
+| D05 | Farbschwäche-Paletten | 1 | teilweise |
+| D06 | Große Schrift | 1 | teilweise |
+| D07 | Deutsch und Englisch | 1 | teilweise |
+| D08 | Onboarding mit Niveauabfrage | 1 | fertig |
 | T01 | Server prüft jeden Zug | 2 | konzept |
 | T02 | Server führt die Uhr | 2 | konzept |
 | T03 | Wiederverbinden | 2 | geplant |
@@ -141,7 +141,7 @@ Stand: Phase 0, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fert
 | E06 | Stil-Zwilling | 3 | konzept |
 | E07 | Zeitmuster nach der Partie | 3 | konzept |
 | E08 | Wöchentliche Schwächenkarte im freien Tarif | 3 | konzept |
-| E09 | Lokales Archiv ohne Konto | 1 | konzept |
+| E09 | Lokales Archiv ohne Konto | 1 | fertig |
 | E10 | Coach in zwei Sprachtiefen | 3 | konzept |
 | E11 | Plan-Satz vor dem Zug | 3 | konzept |
 | E12 | Einhand-Brett mit Daumenbereich | 1 | konzept |

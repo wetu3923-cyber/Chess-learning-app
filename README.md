@@ -1,13 +1,18 @@
 # Zugwerk
 
-Mobiles Schach für iOS und Android. Eigener Name, eigene Figuren, eigene Texte.
+Lokales Schach im Browser. Phase 1: Brett, FIDE-Regeln, zwei Spieler an einem Gerät und 20 Bots.
 
-Phase 0 (Konzept) liegt unter `docs/`. Es gibt noch kein spielbares Brett.
+## Start
 
-## Für Anfänger
+```bash
+npm install
+npm run dev
+```
 
-1. Node.js 22 installieren.
-2. In diesem Ordner `npm test` ausführen.
-3. `docs/phase-0/START.md` lesen.
+Dann `http://127.0.0.1:5173/` öffnen.
 
-`npm test` prüft nur die Phase-0-Unterlagen. Es startet kein Schachspiel.
+```bash
+npm test
+```
+
+Die ausführliche Anleitung steht in `docs/phase-1/START.md`. Offene Punkte stehen in `docs/phase-1/OFFEN.md`.

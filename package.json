@@ -1,9 +1,22 @@
 {
   "name": "zugwerk",
   "private": true,
-  "version": "0.0.0",
-  "description": "Zugwerk Phase 0: Konzeptunterlagen und Prüfung",
+  "version": "0.1.0",
+  "description": "Zugwerk: lokales Schach mit Brett, FIDE-Regeln und Bots",
+  "type": "module",
   "scripts": {
-    "test": "node scripts/check-phase0.mjs"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node scripts/check-phase0.mjs && node --test tests/rules.test.mjs tests/bots.test.mjs"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6"
   }
 }
