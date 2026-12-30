@@ -18,7 +18,7 @@ Würden wir Stockfish in die App legen, müsste die ausgelieferte App unter GPLv
 
 | Werk | Lizenz | Nutzung |
 | --- | --- | --- |
-| chess.js | BSD-2-Clause | Standardregeln, falls das eigene Regelpaket es einbindet. Namensnennung in der App. |
+| chess.js 1.4.0 | BSD-2-Clause, im installierten Paket gelesen | Standardregeln in Phase 1. Namensnennung gehört in die App. |
 | React, React Native, Expo, Fastify | MIT, vor Einbindung der konkreten Version erneut prüfen | App und Server |
 
 ## Nicht in die App

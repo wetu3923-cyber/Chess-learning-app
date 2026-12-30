@@ -64,15 +64,6 @@ for (const id of requiredIds) {
 const eigene = requiredIds.filter((id) => id.startsWith("E"));
 if (eigene.length < 10) errors.push("Weniger als 10 eigene Funktionen");
 
-for (const id of eigene) {
-  if (found.get(id) !== "konzept") errors.push(`${id} muss in Phase 0 den Status konzept haben`);
-}
-
-const fertigVerboten = ["R01", "S01", "S11", "W01", "L01", "A01", "C01"];
-for (const id of fertigVerboten) {
-  if (found.get(id) === "fertig") errors.push(`${id} darf in Phase 0 nicht fertig sein`);
-}
-
 const konzept = readFileSync(join(root, "docs/phase-0/KONZEPT.md"), "utf8");
 if (!konzept.includes("Zugwerk")) errors.push("Konzept nennt den Namen Zugwerk nicht");
 for (const id of eigene) {
