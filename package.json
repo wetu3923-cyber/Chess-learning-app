@@ -1,0 +1,9 @@
+{
+  "name": "zugwerk",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Zugwerk Phase 0: Konzeptunterlagen und Prüfung",
+  "scripts": {
+    "test": "node scripts/check-phase0.mjs"
+  }
+}

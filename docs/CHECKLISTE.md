@@ -1,0 +1,157 @@
+# Funktions-Checkliste
+
+Stand: Phase 0, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise`, `fertig`.
+
+`konzept` heißt: in Phase 0 entschieden und beschrieben, noch nicht gebaut.
+`fertig` erst, wenn die Funktion läuft und der zugehörige Test ausgeführt wurde.
+
+## Regeln und Brett
+
+| ID | Funktion | Phase | Status |
+| --- | --- | --- | --- |
+| R01 | Rochade | 1 | geplant |
+| R02 | En passant | 1 | geplant |
+| R03 | Umwandlung | 1 | geplant |
+| R04 | Patt | 1 | geplant |
+| R05 | Dreifache Stellungswiederholung | 1 | geplant |
+| R06 | 50-Züge-Regel | 1 | geplant |
+| R07 | Ungenügendes Material | 1 | geplant |
+| R08 | Ziehen per Tippen | 1 | geplant |
+| R09 | Ziehen per Wischen | 1 | geplant |
+| R10 | Premoves | 1 | geplant |
+| R11 | Zugbestätigung | 1 | geplant |
+| R12 | Pfeile und Markierungen | 1 | geplant |
+| R13 | PGN-Import und -Export | 1 | geplant |
+| R14 | FEN-Import und -Export | 1 | geplant |
+
+## Spielmodi
+
+| ID | Funktion | Phase | Status |
+| --- | --- | --- | --- |
+| S01 | Online Bullet | 2 | geplant |
+| S02 | Online Blitz | 2 | geplant |
+| S03 | Online Rapid | 2 | geplant |
+| S04 | Eigene Zeitkontrollen | 2 | geplant |
+| S05 | Fernschach | 2 | geplant |
+| S06 | Urlaubsmodus | 2 | geplant |
+| S07 | Bedingte Züge | 2 | geplant |
+| S08 | Freunde per Link | 2 | geplant |
+| S09 | Freunde per QR-Code | 2 | geplant |
+| S10 | Zwei Spieler an einem Gerät | 1 | geplant |
+| S11 | Mindestens 20 Bots mit Persönlichkeit, Stil und Stärke | 1 | geplant |
+| S12 | Chess960 | 4 | geplant |
+| S13 | Crazyhouse | 4 | geplant |
+| S14 | Bughouse | 4 | geplant |
+| S15 | 3-Check | 4 | geplant |
+| S16 | King of the Hill | 4 | geplant |
+| S17 | 4-Spieler | 4 | geplant |
+| S18 | Atomic | 4 | geplant |
+| S19 | Nebel des Krieges | 4 | geplant |
+
+## Wettbewerb
+
+| ID | Funktion | Phase | Status |
+| --- | --- | --- | --- |
+| W01 | Glicko-2 je Zeitkontrolle | 2 | geplant |
+| W02 | Faires Matchmaking | 2 | geplant |
+| W03 | Ranglisten | 2 | geplant |
+| W04 | Wochenligen | 4 | geplant |
+| W05 | Arena-Turniere | 4 | geplant |
+| W06 | Schweizer Turniere | 4 | geplant |
+| W07 | K.-o.-Turniere | 4 | geplant |
+
+## Lernen
+
+| ID | Funktion | Phase | Status |
+| --- | --- | --- | --- |
+| L01 | Puzzles nach Thema und Niveau | 3 | geplant |
+| L02 | Tagespuzzle | 3 | geplant |
+| L03 | Puzzle-Zeitmodus | 3 | geplant |
+| L04 | Puzzle-Duelle | 3 | geplant |
+| L05 | Lektionen Anfänger bis Fortgeschrittene | 4 | geplant |
+| L06 | Eröffnungs-Explorer | 3 | geplant |
+| L07 | Endspieltraining | 3 | geplant |
+| L08 | Koordinatentraining | 3 | geplant |
+| L09 | Visualisierungstraining | 3 | geplant |
+| L10 | KI-Coach in einfacher Sprache | 3 | geplant |
+
+## Analyse
+
+| ID | Funktion | Phase | Status |
+| --- | --- | --- | --- |
+| A01 | Engine-Analyse mit Bewertungsbalken | 3 | geplant |
+| A02 | Beste Varianten | 3 | geplant |
+| A03 | Partie-Review mit Genauigkeit | 3 | geplant |
+| A04 | Fehlerklassen | 3 | geplant |
+| A05 | Schlüsselmomente | 3 | geplant |
+| A06 | Statistik Eröffnungen | 3 | geplant |
+| A07 | Statistik Zeitnutzung | 3 | geplant |
+| A08 | Statistik Schwächen | 3 | geplant |
+
+## Community
+
+| ID | Funktion | Phase | Status |
+| --- | --- | --- | --- |
+| C01 | Profile | 2 | geplant |
+| C02 | Freunde | 4 | geplant |
+| C03 | Chat | 4 | geplant |
+| C04 | Clubs | 4 | geplant |
+| C05 | Foren | 4 | geplant |
+| C06 | Live-Zuschauen | 4 | geplant |
+| C07 | Partiearchiv | 2 | geplant |
+| C08 | Erfolge | 4 | geplant |
+| C09 | Events | 4 | geplant |
+| C10 | Neuigkeiten | 4 | geplant |
+
+## Design, Technik, Recht
+
+| ID | Funktion | Phase | Status |
+| --- | --- | --- | --- |
+| D01 | Einhandbedienung | 1 | konzept |
+| D02 | Hell- und Dunkelmodus | 1 | geplant |
+| D03 | Mehrere Brett- und Figurensätze | 1 | geplant |
+| D04 | Screenreader | 1 | geplant |
+| D05 | Farbschwäche-Paletten | 1 | geplant |
+| D06 | Große Schrift | 1 | geplant |
+| D07 | Deutsch und Englisch | 1 | geplant |
+| D08 | Onboarding mit Niveauabfrage | 1 | geplant |
+| T01 | Server prüft jeden Zug | 2 | konzept |
+| T02 | Server führt die Uhr | 2 | konzept |
+| T03 | Wiederverbinden | 2 | geplant |
+| T04 | Offline-Modus | 1 | geplant |
+| T05 | 60 fps am Brett | 1 | geplant |
+| T06 | Sichere Anmeldung | 2 | geplant |
+| T07 | Anti-Cheat | 2 | konzept |
+| T08 | Melden und Blockieren | 4 | geplant |
+| T09 | DSGVO | 2 | konzept |
+| T10 | Kinderschutz | 2 | konzept |
+| T11 | Kontolöschung in der App | 2 | geplant |
+| T12 | Lizenzprüfung Stockfish und Bibliotheken | 0 | konzept |
+| M01 | Faires Bezahlmodell ohne Pay-to-win | 0 | konzept |
+
+## Eigene Funktionen
+
+| ID | Funktion | Phase | Status |
+| --- | --- | --- | --- |
+| E01 | Urlaub für eine einzelne Fernpartie | 2 | konzept |
+| E02 | Familienprofil in derselben App | 2 | konzept |
+| E03 | Gastpartie per Link ohne Konto | 2 | konzept |
+| E04 | Fehlerplan mit drei Aufgaben | 3 | konzept |
+| E05 | Risikohinweis vor der Zugbestätigung | 1 | konzept |
+| E06 | Stil-Zwilling | 3 | konzept |
+| E07 | Zeitmuster nach der Partie | 3 | konzept |
+| E08 | Wöchentliche Schwächenkarte im freien Tarif | 3 | konzept |
+| E09 | Lokales Archiv ohne Konto | 1 | konzept |
+| E10 | Coach in zwei Sprachtiefen | 3 | konzept |
+| E11 | Plan-Satz vor dem Zug | 3 | konzept |
+| E12 | Einhand-Brett mit Daumenbereich | 1 | konzept |
+
+## Phase 0
+
+| ID | Funktion | Phase | Status |
+| --- | --- | --- | --- |
+| P01 | Konzept | 0 | konzept |
+| P02 | Screens | 0 | konzept |
+| P03 | Architektur | 0 | konzept |
+| P04 | Datenmodell | 0 | konzept |
+| P05 | Kostenschätzung | 0 | konzept |
