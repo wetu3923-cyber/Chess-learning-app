@@ -66,8 +66,8 @@ Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise
 | --- | --- | --- | --- |
 | L01 | Puzzles nach Thema und Niveau | 3 | fertig |
 | L02 | Tagespuzzle | 3 | fertig |
-| L03 | Puzzle-Zeitmodus | 3 | teilweise |
-| L04 | Puzzle-Duelle | 3 | geplant |
+| L03 | Puzzle-Zeitmodus | 3 | fertig |
+| L04 | Puzzle-Duelle | 3 | teilweise |
 | L05 | Lektionen Anfänger bis Fortgeschrittene | 4 | fertig |
 | L06 | Eröffnungs-Explorer | 3 | fertig |
 | L07 | Endspieltraining | 3 | teilweise |
@@ -81,9 +81,9 @@ Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise
 | --- | --- | --- | --- |
 | A01 | Engine-Analyse mit Bewertungsbalken | 3 | fertig |
 | A02 | Beste Varianten | 3 | fertig |
-| A03 | Partie-Review mit Genauigkeit | 3 | teilweise |
-| A04 | Fehlerklassen | 3 | teilweise |
-| A05 | Schlüsselmomente | 3 | teilweise |
+| A03 | Partie-Review mit Genauigkeit | 3 | fertig |
+| A04 | Fehlerklassen | 3 | fertig |
+| A05 | Schlüsselmomente | 3 | fertig |
 | A06 | Statistik Eröffnungen | 3 | geplant |
 | A07 | Statistik Zeitnutzung | 3 | geplant |
 | A08 | Statistik Schwächen | 3 | geplant |
@@ -93,10 +93,10 @@ Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
 | C01 | Profile | 2 | teilweise |
-| C02 | Freunde | 4 | geplant |
-| C03 | Chat | 4 | geplant |
-| C04 | Clubs | 4 | geplant |
-| C05 | Foren | 4 | geplant |
+| C02 | Freunde | 4 | teilweise |
+| C03 | Chat | 4 | teilweise |
+| C04 | Clubs | 4 | teilweise |
+| C05 | Foren | 4 | teilweise |
 | C06 | Live-Zuschauen | 4 | geplant |
 | C07 | Partiearchiv | 2 | geplant |
 | C08 | Erfolge | 4 | geplant |
@@ -122,7 +122,7 @@ Stand: weiterer Ausbau, 30.12.2026. Status nur: `geplant`, `konzept`, `teilweise
 | T05 | 60 fps am Brett | 1 | geplant |
 | T06 | Sichere Anmeldung | 2 | teilweise |
 | T07 | Anti-Cheat | 2 | konzept |
-| T08 | Melden und Blockieren | 4 | geplant |
+| T08 | Melden und Blockieren | 4 | teilweise |
 | T09 | DSGVO | 2 | teilweise |
 | T10 | Kinderschutz | 2 | teilweise |
 | T11 | Kontolöschung in der App | 2 | fertig |

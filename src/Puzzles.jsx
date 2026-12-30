@@ -40,6 +40,7 @@ export function Puzzles({ pieces = "drawn" }) {
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [running, setRunning] = useState(false);
+  const [duel, setDuel] = useState({ turn: 1, one: 0, two: 0 });
 
   const filtered = useMemo(() => filterPuzzles(catalog, { theme, level }), [theme, level]);
   const puzzle = session.puzzle;
@@ -116,6 +117,14 @@ export function Puzzles({ pieces = "drawn" }) {
         setNotice(`Gelöst. +${gained} Punkte.`);
         const upcoming = nextPuzzle(filtered.length ? filtered : allPuzzles, puzzle.id);
         setTimeout(() => loadPuzzle(upcoming, "zeit"), 450);
+      } else if (mode === "duell") {
+        setDuel((current) => {
+          const next = current.turn === 1 ? { ...current, one: current.one + 1, turn: 2 } : { ...current, two: current.two + 1, turn: 1 };
+          return next;
+        });
+        setNotice("Gelöst. Die andere Person ist dran.");
+        const upcoming = nextPuzzle(filtered.length ? filtered : allPuzzles, puzzle.id);
+        setTimeout(() => loadPuzzle(upcoming, "duell"), 450);
       } else {
         setNotice("Lösung angenommen.");
       }
@@ -202,10 +211,17 @@ export function Puzzles({ pieces = "drawn" }) {
           <button className={mode === "uebung" ? "primary" : ""} onClick={startPractice}>Übung</button>
           <button className={mode === "tag" ? "primary" : ""} onClick={startDaily}>Tagespuzzle</button>
           <button className={mode === "zeit" ? "primary" : ""} onClick={startTimed}>Zeitmodus</button>
+          <button className={mode === "duell" ? "primary" : ""} onClick={() => {
+            setMode("duell");
+            setRunning(false);
+            setDuel({ turn: 1, one: 0, two: 0 });
+            loadPuzzle(filtered[0] || allPuzzles[0], "duell");
+          }}>Duell</button>
         </div>
       </div>
       <div className="card stack">
         <strong>{puzzle.id} · {themeLabel(puzzle.theme)} · {levelLabel(puzzle.level)}</strong>
+        {mode === "duell" && <p>Duell: Person {duel.turn} ist dran. Stand {duel.one} : {duel.two}</p>}
         {mode === "zeit" && (
           <p className="clocks">
             <span>{seconds}s</span>

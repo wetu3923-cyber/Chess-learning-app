@@ -55,6 +55,11 @@ const COPY = {
   },
 };
 
+function moveLabel(ply) {
+  const number = Math.ceil(ply / 2);
+  return ply % 2 === 1 ? `${number}.` : `${number}...`;
+}
+
 function classLabel(classification, locale) {
   if (locale === "en") {
     return { gut: "good", ungenau: "inaccuracy", Fehler: "mistake", "grober Fehler": "blunder" }[classification] || classification;
@@ -189,13 +194,13 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
             <div className="card stack">
               <strong>{t.moments}</strong>
               {review.keyMoments.map((moment) => (
-                <p key={`${moment.ply}-${moment.san}`}>{moment.ply}. {moment.san} · {classLabel(moment.classification, locale)}</p>
+                <p key={`${moment.ply}-${moment.san}`}>{moveLabel(moment.ply)} {moment.san} · {classLabel(moment.classification, locale)}</p>
               ))}
             </div>
           )}
           {review.moves.map((move, index) => (
             <article key={`${move.ply}-${move.san}`} className="card stack">
-              <strong>{move.ply}. {move.san} · {classLabel(move.classification, locale)}</strong>
+              <strong>{moveLabel(move.ply)} {move.san} · {classLabel(move.classification, locale)}</strong>
               <p>{coachLines[index]?.text}</p>
               {move.best && <p className="muted">{t.best}: {move.best.san}</p>}
             </article>
