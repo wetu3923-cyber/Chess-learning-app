@@ -92,6 +92,15 @@ test("Server prüft Züge, führt die Uhr und wertet die Partie", async () => {
     const otherSeek = await api("/api/seek", { method: "POST", token: other.body.token, body: { pool: "rapid" } });
     assert.equal(otherSeek.body.game.status, "waiting");
 
+    const cancelUser = await api("/api/register", { method: "POST", body: { email: "cancel@example.test", password: "passwort1", name: "Cancel", birthYear: 1994 } });
+    const cancelSeek = await api("/api/seek", { method: "POST", token: cancelUser.body.token, body: { pool: "bullet" } });
+    assert.equal(cancelSeek.body.game.status, "waiting");
+    const cancelled = await api("/api/seek/cancel", { method: "POST", token: cancelUser.body.token });
+    assert.equal(cancelled.status, 200);
+    const board = await api("/api/leaderboard?pool=blitz");
+    assert.equal(board.status, 200);
+    assert.ok(Array.isArray(board.body.rows));
+
     const deleted = await api("/api/account", { method: "DELETE", token: white.body.token });
     assert.equal(deleted.status, 200);
     const me = await api("/api/me", { token: white.body.token });

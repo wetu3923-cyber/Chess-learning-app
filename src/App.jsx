@@ -18,6 +18,12 @@ import {
 import { playTone } from "./sound.js";
 import { loadStore, saveGame, saveStore } from "./storage.js";
 import { Online } from "./Online.jsx";
+import { Analysis } from "./Analysis.jsx";
+import { Learn } from "./Learn.jsx";
+import { Compete } from "./Compete.jsx";
+import { Correspondence } from "./Correspondence.jsx";
+import { Puzzles } from "./Puzzles.jsx";
+import { Variants } from "./Variants.jsx";
 
 const TIMES = [
   { id: "none", label: "none", ms: 0 },
@@ -110,6 +116,39 @@ export function App() {
       {screen === "archive" && <Archive t={t} onNav={setScreen} />}
       {screen === "settings" && <Settings t={t} settings={settings} updateSettings={updateSettings} onNav={setScreen} />}
       {screen === "online" && <Online t={t} pieces={settings.pieces} onNav={setScreen} />}
+      {screen === "learn" && (
+        <section className="stack">
+          <Learn locale={settings.locale} pieces={settings.pieces} />
+          <button onClick={() => setScreen("home")}>{t.home}</button>
+        </section>
+      )}
+      {screen === "puzzles" && (
+        <section className="stack">
+          <Puzzles pieces={settings.pieces} />
+          <button onClick={() => setScreen("home")}>{t.home}</button>
+        </section>
+      )}
+      {screen === "variants" && (
+        <section className="stack">
+          <Variants />
+          <button onClick={() => setScreen("home")}>{t.home}</button>
+        </section>
+      )}
+      {screen === "correspondence" && (
+        <Correspondence t={t} pieces={settings.pieces} onNav={setScreen} />
+      )}
+      {screen === "compete" && (
+        <section className="stack">
+          <Compete />
+          <button onClick={() => setScreen("home")}>{t.home}</button>
+        </section>
+      )}
+      {screen === "analysis" && (
+        <section className="stack">
+          <Analysis locale={settings.locale} level={settings.level} />
+          <button onClick={() => setScreen("home")}>{t.home}</button>
+        </section>
+      )}
     </div>
   );
 }
@@ -171,6 +210,12 @@ function Home(props) {
       </div>
       <button className="primary" onClick={onStart}>{t.begin}</button>
       <button onClick={() => onNav("online")}>Online</button>
+      <button onClick={() => onNav("learn")}>Lernen</button>
+      <button onClick={() => onNav("analysis")}>Analyse</button>
+      <button onClick={() => onNav("compete")}>Turniere</button>
+      <button onClick={() => onNav("puzzles")}>Puzzles</button>
+      <button onClick={() => onNav("variants")}>Varianten</button>
+      <button onClick={() => onNav("correspondence")}>Fernschach</button>
       <Nav t={t} onNav={onNav} />
     </section>
   );

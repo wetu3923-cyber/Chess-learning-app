@@ -210,6 +210,21 @@ const server = createServer(async (req, res) => {
       json(res, 200, { game: publicGame(loadGame(gameId)), color: "w" });
       return;
     }
+    if (req.method === "POST" && url.pathname === "/api/seek/cancel") {
+      if (!user) return json(res, 401, { error: "Nicht angemeldet." });
+      db.prepare("UPDATE games SET status = 'cancelled' WHERE status = 'waiting' AND white_id = ?").run(user.id);
+      json(res, 200, { ok: true });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/leaderboard") {
+      const pool = ["bullet", "blitz", "rapid"].includes(url.searchParams.get("pool")) ? url.searchParams.get("pool") : "blitz";
+      const rows = db.prepare(`SELECT users.name AS name, ratings.rating AS rating, ratings.games AS games
+        FROM ratings JOIN users ON users.id = ratings.user_id
+        WHERE ratings.pool = ? AND users.deleted_at IS NULL AND users.role != 'child'
+        ORDER BY ratings.rating DESC LIMIT 50`).all(pool);
+      json(res, 200, { pool, rows });
+      return;
+    }
     if (req.method === "GET" && url.pathname.startsWith("/api/game/")) {
       const game = loadGame(url.pathname.slice("/api/game/".length));
       if (!game) return json(res, 404, { error: "Partie nicht gefunden." });

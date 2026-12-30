@@ -23,6 +23,8 @@ export function Online({ t, pieces, onNav }) {
   const [color, setColor] = useState("w");
   const [selected, setSelected] = useState(null);
   const [me, setMe] = useState(null);
+  const [pool, setPool] = useState("blitz");
+  const [boardRows, setBoardRows] = useState([]);
 
   useEffect(() => {
     if (!token) return undefined;
@@ -67,7 +69,7 @@ export function Online({ t, pieces, onNav }) {
   }
 
   async function seek() {
-    const body = await api("/api/seek", { method: "POST", token, body: { pool: "blitz" } });
+    const body = await api("/api/seek", { method: "POST", token, body: { pool } });
     if (!body.game) {
       setError(body.error || "Suche fehlgeschlagen");
       return;
@@ -112,7 +114,25 @@ export function Online({ t, pieces, onNav }) {
         </div>
       )}
       {token && me && <p>{me.user.name} · {me.user.role === "child" ? "Kinderprofil" : "Profil"}</p>}
-      {token && !game && <button className="primary" onClick={seek}>Blitz suchen</button>}
+      {token && !game && (
+        <div className="stack">
+          <div className="row">
+            <button className={pool === "bullet" ? "primary" : ""} onClick={() => setPool("bullet")}>Bullet</button>
+            <button className={pool === "blitz" ? "primary" : ""} onClick={() => setPool("blitz")}>Blitz</button>
+            <button className={pool === "rapid" ? "primary" : ""} onClick={() => setPool("rapid")}>Rapid</button>
+          </div>
+          <button className="primary" onClick={seek}>Partie suchen</button>
+          <button onClick={async () => {
+            const body = await api(`/api/leaderboard?pool=${pool}`);
+            setBoardRows(body.rows || []);
+          }}>Rangliste</button>
+          {boardRows.map((row) => <p key={row.name}>{row.name} · {Math.round(row.rating)}</p>)}
+        </div>
+      )}
+      {game?.status === "waiting" && <button onClick={async () => {
+        await api("/api/seek/cancel", { method: "POST", token });
+        setGame(null);
+      }}>Suche abbrechen</button>}
       {game && <p>{game.status === "waiting" ? "Warte auf Gegner" : game.status === "active" ? "Partie läuft" : game.status === "finished" ? `Partie beendet ${game.result || ""}` : game.status}</p>}
       {game && board && (
         <div className="board">
