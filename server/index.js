@@ -204,9 +204,12 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/seek") {
       if (!user) return json(res, 401, { error: "Nicht angemeldet." });
       const body = await readBody(req);
-      const pool = ["bullet", "blitz", "rapid"].includes(body.pool) ? body.pool : "blitz";
-      const initial = pool === "bullet" ? 60000 : pool === "rapid" ? 600000 : 180000;
-      const increment = pool === "blitz" ? 2000 : 0;
+      const customMinutes = Number(body.minutes);
+      const customIncrement = Number(body.increment);
+      const custom = body.pool === "custom" && customMinutes >= 1 && customMinutes <= 180 && customIncrement >= 0 && customIncrement <= 60;
+      const pool = custom ? `custom-${customMinutes}-${customIncrement}` : (["bullet", "blitz", "rapid"].includes(body.pool) ? body.pool : "blitz");
+      const initial = custom ? customMinutes * 60000 : (pool === "bullet" ? 60000 : pool === "rapid" ? 600000 : 180000);
+      const increment = custom ? customIncrement * 1000 : (pool === "blitz" ? 2000 : 0);
       const mine = ratingFor(user.id, pool);
       const waiting = db.prepare("SELECT * FROM games WHERE status = 'waiting' AND pool = ? AND white_id != ?").all(pool, user.id)
         .find((game) => {

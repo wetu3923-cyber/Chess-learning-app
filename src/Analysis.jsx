@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { errorPlan } from "./stats.js";
 import {
   ENGINE_NOTE,
   bestLine,
@@ -228,6 +229,12 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
           <div className="banner">
             {t.accuracy}: {review.accuracy} · {t.white} {review.accuracyWhite} · {t.black} {review.accuracyBlack}
           </div>
+          {errorPlan(review).length > 0 && (
+            <div className="card stack">
+              <strong>Fehlerplan</strong>
+              {errorPlan(review).map((item) => <p key={item.step}>{item.step}. {item.text}</p>)}
+            </div>
+          )}
           {review.keyMoments.length > 0 && (
             <div className="card stack">
               <strong>{t.moments}</strong>
