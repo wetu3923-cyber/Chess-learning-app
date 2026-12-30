@@ -1,0 +1,297 @@
+import { createServer } from "node:http";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { Chess } from "chess.js";
+import { WebSocketServer } from "ws";
+import { openDb } from "./db.js";
+import { updateRating } from "./glicko2.js";
+
+const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const PORT = Number(process.env.PORT || 8787);
+const db = openDb(process.env.ZUGWERK_DB || "data/zugwerk.sqlite");
+const sockets = new Map();
+
+function id() {
+  return randomBytes(12).toString("hex");
+}
+
+function hashPassword(password, salt = randomBytes(16).toString("hex")) {
+  const hash = scryptSync(password, salt, 32).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+function checkPassword(password, stored) {
+  const [salt, hash] = stored.split(":");
+  const next = scryptSync(password, salt, 32);
+  const prev = Buffer.from(hash, "hex");
+  return prev.length === next.length && timingSafeEqual(prev, next);
+}
+
+function json(res, status, body) {
+  res.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": "*" });
+  res.end(JSON.stringify(body));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      try {
+        resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {});
+      } catch (error) {
+        reject(error);
+      }
+    });
+  });
+}
+
+function userByToken(token) {
+  if (!token) return null;
+  const session = db.prepare("SELECT user_id FROM sessions WHERE token = ?").get(token);
+  if (!session) return null;
+  return db.prepare("SELECT id, email, name, birth_year, role FROM users WHERE id = ? AND deleted_at IS NULL").get(session.user_id);
+}
+
+function ratingFor(userId, pool) {
+  const row = db.prepare("SELECT rating, deviation, volatility, games FROM ratings WHERE user_id = ? AND pool = ?").get(userId, pool);
+  if (row) return row;
+  db.prepare("INSERT INTO ratings (user_id, pool, rating, deviation, volatility, games) VALUES (?, ?, 1500, 350, 0.06, 0)").run(userId, pool);
+  return { rating: 1500, deviation: 350, volatility: 0.06, games: 0 };
+}
+
+function publicGame(game) {
+  return {
+    id: game.id,
+    pool: game.pool,
+    fen: game.fen,
+    pgn: game.pgn,
+    status: game.status,
+    result: game.result,
+    whiteMs: game.white_ms,
+    blackMs: game.black_ms,
+    incrementMs: game.increment_ms,
+    whiteId: game.white_id,
+    blackId: game.black_id,
+    turn: new Chess(game.fen).turn(),
+  };
+}
+
+function applyClock(game, now = Date.now()) {
+  if (game.status !== "active" || !game.turn_started_at) return game;
+  const elapsed = now - game.turn_started_at;
+  const turn = new Chess(game.fen).turn();
+  if (turn === "w") game.white_ms -= elapsed;
+  else game.black_ms -= elapsed;
+  game.turn_started_at = now;
+  if (game.white_ms <= 0 || game.black_ms <= 0) {
+    game.white_ms = Math.max(0, game.white_ms);
+    game.black_ms = Math.max(0, game.black_ms);
+    game.status = "finished";
+    game.result = game.white_ms <= 0 ? "0-1" : "1-0";
+    finishRatings(game);
+  } else {
+    db.prepare("UPDATE games SET white_ms = ?, black_ms = ?, turn_started_at = ? WHERE id = ?").run(game.white_ms, game.black_ms, game.turn_started_at, game.id);
+  }
+  return game;
+}
+
+function finishRatings(game) {
+  db.prepare("UPDATE games SET status = ?, result = ?, fen = ?, pgn = ?, moves = ?, white_ms = ?, black_ms = ?, turn_started_at = NULL WHERE id = ?")
+    .run(game.status, game.result, game.fen, game.pgn, game.moves || "", game.white_ms, game.black_ms, game.id);
+  if (!game.white_id || !game.black_id || game.result === "*") return;
+  const white = ratingFor(game.white_id, game.pool);
+  const black = ratingFor(game.black_id, game.pool);
+  const whiteScore = game.result === "1-0" ? 1 : game.result === "0-1" ? 0 : 0.5;
+  const nextWhite = updateRating(white, [{ ...black, score: whiteScore }]);
+  const nextBlack = updateRating(black, [{ ...white, score: 1 - whiteScore }]);
+  db.prepare("UPDATE ratings SET rating = ?, deviation = ?, volatility = ?, games = games + 1 WHERE user_id = ? AND pool = ?")
+    .run(nextWhite.rating, nextWhite.deviation, nextWhite.volatility, game.white_id, game.pool);
+  db.prepare("UPDATE ratings SET rating = ?, deviation = ?, volatility = ?, games = games + 1 WHERE user_id = ? AND pool = ?")
+    .run(nextBlack.rating, nextBlack.deviation, nextBlack.volatility, game.black_id, game.pool);
+}
+
+function broadcast(game) {
+  const payload = JSON.stringify({ type: "state", game: publicGame(game) });
+  for (const [socket, meta] of sockets) {
+    if (meta.gameId === game.id && socket.readyState === 1) socket.send(payload);
+  }
+}
+
+function loadGame(gameId) {
+  return db.prepare("SELECT * FROM games WHERE id = ?").get(gameId);
+}
+
+const server = createServer(async (req, res) => {
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "access-control-allow-origin": "*",
+      "access-control-allow-headers": "content-type, authorization",
+      "access-control-allow-methods": "GET,POST,DELETE,OPTIONS",
+    });
+    res.end();
+    return;
+  }
+  try {
+    const url = new URL(req.url, "http://127.0.0.1");
+    const token = (req.headers.authorization || "").replace("Bearer ", "");
+    if (req.method === "POST" && url.pathname === "/api/register") {
+      const body = await readBody(req);
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const name = String(body.name || "").trim();
+      const birthYear = Number(body.birthYear);
+      if (!email.includes("@") || password.length < 8 || name.length < 2 || birthYear < 1900) {
+        json(res, 400, { error: "Bitte E-Mail, Name, Geburtsjahr und ein Passwort mit mindestens 8 Zeichen angeben." });
+        return;
+      }
+      const role = new Date().getFullYear() - birthYear < 16 ? "child" : "player";
+      const userId = id();
+      try {
+        db.prepare("INSERT INTO users (id, email, name, password_hash, birth_year, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+          .run(userId, email, name, hashPassword(password), birthYear, role, new Date().toISOString());
+      } catch {
+        json(res, 409, { error: "Diese E-Mail ist schon registriert." });
+        return;
+      }
+      const session = id();
+      db.prepare("INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)").run(session, userId, new Date().toISOString());
+      json(res, 200, { token: session, user: { id: userId, name, role } });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/login") {
+      const body = await readBody(req);
+      const user = db.prepare("SELECT * FROM users WHERE email = ? AND deleted_at IS NULL").get(String(body.email || "").trim().toLowerCase());
+      if (!user || !checkPassword(String(body.password || ""), user.password_hash)) {
+        json(res, 401, { error: "Anmeldung fehlgeschlagen." });
+        return;
+      }
+      const session = id();
+      db.prepare("INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)").run(session, user.id, new Date().toISOString());
+      json(res, 200, { token: session, user: { id: user.id, name: user.name, role: user.role } });
+      return;
+    }
+    const user = userByToken(token);
+    if (req.method === "GET" && url.pathname === "/api/me") {
+      if (!user) return json(res, 401, { error: "Nicht angemeldet." });
+      json(res, 200, { user, ratings: db.prepare("SELECT pool, rating, deviation, games FROM ratings WHERE user_id = ?").all(user.id) });
+      return;
+    }
+    if (req.method === "DELETE" && url.pathname === "/api/account") {
+      if (!user) return json(res, 401, { error: "Nicht angemeldet." });
+      db.prepare("UPDATE users SET deleted_at = ?, email = ?, name = ? WHERE id = ?").run(new Date().toISOString(), `deleted-${user.id}@invalid.local`, "Gelöscht", user.id);
+      db.prepare("UPDATE games SET status = 'cancelled' WHERE status = 'waiting' AND white_id = ?").run(user.id);
+      db.prepare("DELETE FROM sessions WHERE user_id = ?").run(user.id);
+      json(res, 200, { ok: true });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/seek") {
+      if (!user) return json(res, 401, { error: "Nicht angemeldet." });
+      const body = await readBody(req);
+      const pool = ["bullet", "blitz", "rapid"].includes(body.pool) ? body.pool : "blitz";
+      const initial = pool === "bullet" ? 60000 : pool === "rapid" ? 600000 : 180000;
+      const increment = pool === "blitz" ? 2000 : 0;
+      const mine = ratingFor(user.id, pool);
+      const waiting = db.prepare("SELECT * FROM games WHERE status = 'waiting' AND pool = ? AND white_id != ?").all(pool, user.id)
+        .find((game) => {
+          const owner = db.prepare("SELECT id FROM users WHERE id = ? AND deleted_at IS NULL").get(game.white_id);
+          return owner && Math.abs(ratingFor(game.white_id, pool).rating - mine.rating) <= 200;
+        });
+      if (waiting) {
+        db.prepare("UPDATE games SET black_id = ?, status = 'active', turn_started_at = ? WHERE id = ?").run(user.id, Date.now(), waiting.id);
+        const game = loadGame(waiting.id);
+        broadcast(game);
+        json(res, 200, { game: publicGame(game), color: "b" });
+        return;
+      }
+      const gameId = id();
+      db.prepare(`INSERT INTO games (id, pool, white_id, black_id, fen, pgn, moves, status, result, initial_ms, increment_ms, white_ms, black_ms, turn_started_at, created_at)
+        VALUES (?, ?, ?, NULL, ?, '', '', 'waiting', '*', ?, ?, ?, ?, NULL, ?)`)
+        .run(gameId, pool, user.id, START, initial, increment, initial, initial, new Date().toISOString());
+      json(res, 200, { game: publicGame(loadGame(gameId)), color: "w" });
+      return;
+    }
+    if (req.method === "GET" && url.pathname.startsWith("/api/game/")) {
+      const game = loadGame(url.pathname.slice("/api/game/".length));
+      if (!game) return json(res, 404, { error: "Partie nicht gefunden." });
+      applyClock(game);
+      json(res, 200, { game: publicGame(loadGame(game.id)) });
+      return;
+    }
+    json(res, 404, { error: "Nicht gefunden." });
+  } catch {
+    json(res, 400, { error: "Anfrage ungültig." });
+  }
+});
+
+const wss = new WebSocketServer({ server, path: "/ws" });
+wss.on("connection", (socket, req) => {
+  const url = new URL(req.url, "http://127.0.0.1");
+  const user = userByToken(url.searchParams.get("token"));
+  const gameId = url.searchParams.get("game");
+  if (!user || !gameId) {
+    socket.close();
+    return;
+  }
+  sockets.set(socket, { userId: user.id, gameId });
+  const game = loadGame(gameId);
+  if (game) socket.send(JSON.stringify({ type: "state", game: publicGame(applyClock(game)) }));
+  socket.on("message", (raw) => {
+    let message;
+    try { message = JSON.parse(String(raw)); } catch { return; }
+    const current = loadGame(gameId);
+    if (!current || current.status !== "active") return;
+    applyClock(current);
+    if (current.status !== "active") {
+      broadcast(loadGame(gameId));
+      return;
+    }
+    if (message.type !== "move") return;
+    const chess = new Chess();
+    for (const uci of current.moves.split(" ").filter(Boolean)) {
+      chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    }
+    const seat = current.white_id === user.id ? "w" : current.black_id === user.id ? "b" : null;
+    if (!seat || chess.turn() !== seat) {
+      socket.send(JSON.stringify({ type: "error", error: "Du bist nicht am Zug." }));
+      return;
+    }
+    let played;
+    try {
+      played = chess.move({ from: message.from, to: message.to, promotion: message.promotion || "q" });
+    } catch {
+      played = null;
+    }
+    if (!played) {
+      socket.send(JSON.stringify({ type: "error", error: "Illegaler Zug." }));
+      return;
+    }
+    if (seat === "w") current.white_ms += current.increment_ms;
+    else current.black_ms += current.increment_ms;
+    current.fen = chess.fen();
+    current.pgn = chess.pgn();
+    current.moves = `${current.moves} ${played.from}${played.to}${played.promotion || ""}`.trim();
+    current.turn_started_at = Date.now();
+    if (chess.isGameOver()) {
+      current.status = "finished";
+      current.result = chess.isCheckmate() ? (seat === "w" ? "1-0" : "0-1") : "1/2-1/2";
+      finishRatings(current);
+    } else {
+      db.prepare("UPDATE games SET fen = ?, pgn = ?, moves = ?, white_ms = ?, black_ms = ?, turn_started_at = ? WHERE id = ?")
+        .run(current.fen, current.pgn, current.moves, current.white_ms, current.black_ms, current.turn_started_at, current.id);
+    }
+    broadcast(loadGame(gameId));
+  });
+  socket.on("close", () => sockets.delete(socket));
+});
+
+setInterval(() => {
+  for (const game of db.prepare("SELECT * FROM games WHERE status = 'active'").all()) {
+    const before = game.status;
+    applyClock(game);
+    if (before !== game.status) broadcast(loadGame(game.id));
+  }
+}, 500);
+
+server.listen(PORT, "127.0.0.1", () => {
+  console.log(`Zugwerk-Server auf http://127.0.0.1:${PORT}`);
+});
