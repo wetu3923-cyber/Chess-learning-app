@@ -9,6 +9,7 @@ import { createCommunity } from "./community.js";
 import { analyseFen, stockfishPath } from "./stockfish.js";
 import { reviewPgn } from "./review.js";
 import { createEvents } from "./events.js";
+import { engineMatch } from "./fairplay.js";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const PORT = Number(process.env.PORT || 8787);
@@ -27,6 +28,13 @@ const EVENTS = [
   { id: "ko-sonntag", name: "Sonntag K.-o.", kind: "K.-o." },
 ];
 const eventsApi = createEvents(db, { events: EVENTS, newId: id, startFen: START });
+db.exec(`CREATE TABLE IF NOT EXISTS fair_play (
+  game_id TEXT PRIMARY KEY,
+  white_match INTEGER NOT NULL,
+  black_match INTEGER NOT NULL,
+  flagged INTEGER NOT NULL,
+  checked_at TEXT NOT NULL
+)`);
 const sockets = new Map();
 
 function id() {
@@ -127,7 +135,22 @@ function finishRatings(game) {
     .run(nextWhite.rating, nextWhite.deviation, nextWhite.volatility, game.white_id, game.pool);
   db.prepare("UPDATE ratings SET rating = ?, deviation = ?, volatility = ?, games = games + 1 WHERE user_id = ? AND pool = ?")
     .run(nextBlack.rating, nextBlack.deviation, nextBlack.volatility, game.black_id, game.pool);
+  if (game.pool !== "blitz") {
+    const whiteBlitz = ratingFor(game.white_id, "blitz");
+    const blackBlitz = ratingFor(game.black_id, "blitz");
+    const nextWhiteBlitz = updateRating(whiteBlitz, [{ ...blackBlitz, score: whiteScore }]);
+    const nextBlackBlitz = updateRating(blackBlitz, [{ ...whiteBlitz, score: 1 - whiteScore }]);
+    db.prepare("UPDATE ratings SET rating = ?, deviation = ?, volatility = ?, games = games + 1 WHERE user_id = ? AND pool = ?")
+      .run(nextWhiteBlitz.rating, nextWhiteBlitz.deviation, nextWhiteBlitz.volatility, game.white_id, "blitz");
+    db.prepare("UPDATE ratings SET rating = ?, deviation = ?, volatility = ?, games = games + 1 WHERE user_id = ? AND pool = ?")
+      .run(nextBlackBlitz.rating, nextBlackBlitz.deviation, nextBlackBlitz.volatility, game.black_id, "blitz");
+  }
   eventsApi.advance(game);
+  engineMatch(game.pgn).then((result) => {
+    if (!result?.checked) return;
+    db.prepare("INSERT OR REPLACE INTO fair_play (game_id, white_match, black_match, flagged, checked_at) VALUES (?, ?, ?, ?, ?)")
+      .run(game.id, result.white, result.black, result.flagged ? 1 : 0, new Date().toISOString());
+  }).catch(() => {});
 }
 
 function broadcast(game) {
@@ -246,6 +269,52 @@ const server = createServer(async (req, res) => {
         WHERE ratings.pool = ? AND users.deleted_at IS NULL AND users.role != 'child'
         ORDER BY ratings.rating DESC LIMIT 50`).all(pool);
       json(res, 200, { pool, rows });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/league") {
+      const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const games = db.prepare("SELECT white_id, black_id, result FROM games WHERE status = 'finished' AND created_at >= ? AND white_id IS NOT NULL AND black_id IS NOT NULL").all(since);
+      const table = new Map();
+      function seat(userId) {
+        if (!table.has(userId)) {
+          const user = db.prepare("SELECT name, role FROM users WHERE id = ? AND deleted_at IS NULL").get(userId);
+          if (!user || user.role === "child") return null;
+          const rating = ratingFor(userId, "blitz").rating;
+          table.set(userId, { id: userId, name: user.name, points: 0, wins: 0, draws: 0, losses: 0, rating });
+        }
+        return table.get(userId);
+      }
+      for (const game of games) {
+        const white = seat(game.white_id);
+        const black = seat(game.black_id);
+        if (!white || !black) continue;
+        if (game.result === "1-0") {
+          white.points += 2;
+          white.wins += 1;
+          black.losses += 1;
+        } else if (game.result === "0-1") {
+          black.points += 2;
+          black.wins += 1;
+          white.losses += 1;
+        } else if (game.result === "1/2-1/2") {
+          white.points += 1;
+          black.points += 1;
+          white.draws += 1;
+          black.draws += 1;
+        }
+      }
+      json(res, 200, {
+        name: "Wochenliga",
+        week: since.slice(0, 10),
+        members: [...table.values()],
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname.startsWith("/api/fairplay/")) {
+      const gameId = url.pathname.slice("/api/fairplay/".length);
+      const row = db.prepare("SELECT white_match, black_match, flagged FROM fair_play WHERE game_id = ?").get(gameId);
+      if (!row) return json(res, 404, { error: "Noch keine Prüfung." });
+      json(res, 200, { whiteMatch: row.white_match, blackMatch: row.black_match, flagged: Boolean(row.flagged) });
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/analyse") {

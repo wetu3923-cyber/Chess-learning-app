@@ -27,6 +27,11 @@
   --dark: #3d5c4a;
 }
 
+[data-board="night"] {
+  --light: #c5d0c8;
+  --dark: #2f4a40;
+}
+
 [data-large="true"] {
   font-size: 20px;
 }
