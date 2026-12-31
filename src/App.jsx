@@ -638,6 +638,10 @@ function Settings({ t, settings, updateSettings, onNav }) {
         <button className={settings.pieces === "drawn" ? "primary" : ""} onClick={() => updateSettings({ pieces: "drawn" })}>{t.pieces}</button>
         <button className={settings.pieces === "letters" ? "primary" : ""} onClick={() => updateSettings({ pieces: "letters" })}>ABC</button>
       </div>
+      <div className="row">
+        <button className={settings.board === "classic" ? "primary" : ""} onClick={() => updateSettings({ board: "classic" })}>Holz</button>
+        <button className={settings.board === "night" ? "primary" : ""} onClick={() => updateSettings({ board: "night" })}>Nacht</button>
+      </div>
       <button className={settings.confirmMoves ? "primary" : ""} onClick={() => updateSettings({ confirmMoves: !settings.confirmMoves })}>{t.confirmMoves}</button>
       <button className={settings.sound ? "primary" : ""} onClick={() => updateSettings({ sound: !settings.sound })}>{t.sound}</button>
       <button className={settings.large ? "primary" : ""} onClick={() => updateSettings({ large: !settings.large })}>{t.large}</button>

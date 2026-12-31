@@ -8,6 +8,7 @@ export function Legal({ onNav }) {
       <p>Stockfish läuft nur auf dem Server und wird nicht mit der App ausgeliefert. chess.js steht unter BSD-2-Clause.</p>
       <p>Es gibt kein Bezahlmodell in dieser Version. Ein späteres Abo darf weder Wertung noch Bedenkzeit ändern.</p>
       <p>Gewertete Online-Züge nimmt nur der Server an. Die Uhr läuft auf dem Server. Ein Zug, der gegen die Regeln verstößt, wird abgelehnt.</p>
+      <p>Nach einer gewerteten Partie mit mindestens zehn Zügen vergleicht der Server die Züge mit Stockfish. Eine hohe Übereinstimmung wird vermerkt. Das ist ein Hinweis, kein automatischer Ausschluss.</p>
       <button onClick={() => onNav("home")}>Start</button>
     </section>
   );

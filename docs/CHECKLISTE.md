@@ -109,7 +109,7 @@ Stand: Abschluss der baubaren Punkte, 30.12.2026. Status nur: `geplant`, `konzep
 | --- | --- | --- | --- |
 | D01 | Einhandbedienung | 1 | teilweise |
 | D02 | Hell- und Dunkelmodus | 1 | fertig |
-| D03 | Mehrere Brett- und Figurensätze | 1 | teilweise |
+| D03 | Mehrere Brett- und Figurensätze | 1 | fertig |
 | D04 | Screenreader | 1 | teilweise |
 | D05 | Farbschwäche-Paletten | 1 | teilweise |
 | D06 | Große Schrift | 1 | teilweise |

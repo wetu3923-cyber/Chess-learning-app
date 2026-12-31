@@ -149,7 +149,11 @@ export function createEvents(db, { events, newId, startFen }) {
     const pairings = run.pairings.map((pairing) => {
       if (pairing.gameId !== game.id) return pairing;
       let winner = game.result === "1-0" ? pairing.white : game.result === "0-1" ? pairing.black : null;
-      if (!winner && event.kind === "K.-o.") winner = pairing.white;
+      if (!winner && event.kind === "K.-o.") {
+        if ((game.white_ms || 0) > (game.black_ms || 0)) winner = pairing.white;
+        else if ((game.black_ms || 0) > (game.white_ms || 0)) winner = pairing.black;
+        else winner = pairing.white;
+      }
       return { ...pairing, result: game.result, winner };
     });
     saveRun(eventId, run.round, "running", pairings);

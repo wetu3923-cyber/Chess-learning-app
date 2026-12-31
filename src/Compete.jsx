@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const SAMPLE_RANKING = [
   { id: "p1", name: "Mara", rating: 1842, games: 41 },
@@ -44,9 +44,40 @@ const KIND_LABEL = {
   knockout: "K.-o.",
 };
 
-export function Compete({ ranking, league, tournaments, connected = false }) {
+export function Compete({ ranking: rankingProp, league: leagueProp, tournaments: tournamentProp, connected = false }) {
   const [tab, setTab] = useState("ranking");
-  const usingSample = !connected || !ranking || !league || !tournaments;
+  const [ranking, setRanking] = useState(rankingProp || null);
+  const [league, setLeague] = useState(leagueProp || null);
+  const [tournaments, setTournaments] = useState(tournamentProp || null);
+  const [live, setLive] = useState(connected);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetch("/api/leaderboard?pool=blitz").then((response) => response.json()),
+      fetch("/api/league").then((response) => response.json()),
+      fetch("/api/events").then((response) => response.json()),
+    ]).then(([board, leagueData, eventData]) => {
+      if (cancelled) return;
+      setRanking((board.rows || []).map((row) => ({ id: row.name, name: row.name, rating: row.rating, games: row.games })));
+      setLeague({ name: leagueData.name || "Wochenliga", week: "letzte 7 Tage", members: leagueData.members || [] });
+      setTournaments((eventData.events || []).map((event) => ({
+        id: event.id,
+        name: event.name,
+        kind: event.kind === "Arena" ? "arena" : event.kind === "Schweizer" ? "swiss" : "knockout",
+        status: event.status === "running" ? "läuft" : event.status === "finished" ? "beendet" : event.status,
+        round: event.round || 0,
+      })));
+      setLive(true);
+    }).catch(() => {
+      if (!cancelled) setLive(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const usingSample = !live || !ranking || !league || !tournaments;
   const rankingRows = useMemo(
     () => rankSample(usingSample ? SAMPLE_RANKING : ranking),
     [ranking, usingSample],
@@ -93,7 +124,7 @@ export function Compete({ ranking, league, tournaments, connected = false }) {
               <span className="muted">{row.wins}-{row.draws}-{row.losses}</span>
             </div>
           ))}
-          <p className="muted">Die ersten Plätze steigen auf, die letzten steigen ab.</p>
+          <p className="muted">Punkte aus beendeten Online-Partien der letzten sieben Tage. Sieg zählt 2, Remis zählt 1.</p>
         </div>
       )}
 
