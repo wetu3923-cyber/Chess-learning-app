@@ -127,7 +127,7 @@ Stand: Abschluss der baubaren Punkte, 30.12.2026. Status nur: `geplant`, `konzep
 | T10 | Kinderschutz | 2 | teilweise |
 | T11 | Kontolöschung in der App | 2 | fertig |
 | T12 | Lizenzprüfung Stockfish und Bibliotheken | 0 | teilweise |
-| M01 | Faires Bezahlmodell ohne Pay-to-win | 0 | teilweise |
+| M01 | Faires Bezahlmodell ohne Pay-to-win | 0 | konzept |
 
 ## Eigene Funktionen
 
