@@ -10,12 +10,15 @@ import { analyseFen, stockfishPath } from "./stockfish.js";
 import { reviewPgn } from "./review.js";
 import { createEvents } from "./events.js";
 import { engineMatch } from "./fairplay.js";
+import { createLeague, rebuildBlitz } from "./league.js";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const PORT = Number(process.env.PORT || 8787);
 const db = openDb(process.env.ZUGWERK_DB || "data/zugwerk.sqlite");
 const correspondence = createCorrespondence(db, { origin: process.env.ZUGWERK_ORIGIN || "http://127.0.0.1:5173" });
 const community = createCommunity(db);
+rebuildBlitz(db, updateRating);
+const leagueApi = createLeague(db, ratingFor);
 db.exec(`CREATE TABLE IF NOT EXISTS event_signups (
   event_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
@@ -272,42 +275,11 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/league") {
-      const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      const games = db.prepare("SELECT white_id, black_id, result FROM games WHERE status = 'finished' AND created_at >= ? AND white_id IS NOT NULL AND black_id IS NOT NULL").all(since);
-      const table = new Map();
-      function seat(userId) {
-        if (!table.has(userId)) {
-          const user = db.prepare("SELECT name, role FROM users WHERE id = ? AND deleted_at IS NULL").get(userId);
-          if (!user || user.role === "child") return null;
-          const rating = ratingFor(userId, "blitz").rating;
-          table.set(userId, { id: userId, name: user.name, points: 0, wins: 0, draws: 0, losses: 0, rating });
-        }
-        return table.get(userId);
-      }
-      for (const game of games) {
-        const white = seat(game.white_id);
-        const black = seat(game.black_id);
-        if (!white || !black) continue;
-        if (game.result === "1-0") {
-          white.points += 2;
-          white.wins += 1;
-          black.losses += 1;
-        } else if (game.result === "0-1") {
-          black.points += 2;
-          black.wins += 1;
-          white.losses += 1;
-        } else if (game.result === "1/2-1/2") {
-          white.points += 1;
-          black.points += 1;
-          white.draws += 1;
-          black.draws += 1;
-        }
-      }
-      json(res, 200, {
-        name: "Wochenliga",
-        week: since.slice(0, 10),
-        members: [...table.values()],
-      });
+      json(res, 200, leagueApi.snapshot());
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/league/close") {
+      json(res, 200, leagueApi.closeWeek());
       return;
     }
     if (req.method === "GET" && url.pathname.startsWith("/api/fairplay/")) {

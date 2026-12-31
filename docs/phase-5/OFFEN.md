@@ -2,16 +2,18 @@
 
 Stand 31.12.2026.
 
-Gebaut und geprüft sind lokale Partien, Online mit Serveruhr, Fernschach, Puzzles, Lektionen, Varianten, Community, Zuschauen, Stockfish-Analyse und die eigenen Funktionen in einfacher Form.
+Die Web-App ist lokal spielbar. Online braucht den lokalen Server. `npm test` prüft Regeln, Bots, Wertung, Turniere, Ligen und die Server-Schnittstellen.
 
-Noch offen, weil dieser Rechner oder der bisherige Stand das nicht hergibt:
+Nicht fertig, weil dieser Rechner oder eine externe Stelle fehlt:
 
 - Eine native iOS-App braucht einen Mac mit Xcode. Ein Android-Paket braucht Android Studio. Beides fehlt hier. Die Hinweise stehen in `docs/phase-5/MOBIL.md`.
-- Die Store-Einreichung, Impressum einer echten Firma und eine anwaltliche Lizenzprüfung fehlen.
-- Events starten ab zwei Spielern und paaren weitere Runden. Arena und Schweizer System spielen drei Runden. K.-o. spielt, bis ein Sieger feststeht. Ein Remis im K.-o. geht an die Seite mit mehr Restzeit.
+- Die Store-Einreichung, ein Impressum mit echter Firma und eine anwaltliche Lizenzprüfung fehlen.
+- Es gibt kein Bezahlmodell in der App. Ein späteres Abo darf weder Wertung noch Bedenkzeit ändern.
+
+Bekannte Grenzen der gebauten Funktionen:
+
 - Bughouse zeigt beide Bretter untereinander. Auf dem Handy muss man zum zweiten Brett scrollen.
 - Die Statistik prüft bis zu fünf Archivpartien mit der Engine.
-- Der Fehlerplan öffnet die Übungsstellung auf dem Brett. Er prüft nur den einen gesuchten Zug.
-- Anti-Cheat lehnt illegale Züge und fremde Uhrzeiten ab. Nach einer gewerteten Partie mit mindestens zehn Zügen vergleicht der Server die Züge mit Stockfish. Eine hohe Übereinstimmung wird vermerkt und führt nicht automatisch zum Ausschluss.
-- Die Rangliste unter Turniere zeigt die Blitz-Wertung. Die Wochenliga zählt Punkte der letzten sieben Tage. Auf- und Abstieg zwischen Ligagruppen ist noch nicht angebunden.
-- Das Brett zeigte in der mobilen Prüfung 60 bis 61 Bilder pro Sekunde.
+- Der Fehlerplan öffnet die Übungsstellung und prüft den einen gesuchten Zug.
+- Der Engine-Abgleich nach einer Partie ist ein Hinweis und kein automatischer Ausschluss.
+- Die Wochenliga teilt Gruppen. Der Erste einer unteren Gruppe steigt auf, der Letzte einer oberen Gruppe steigt ab.

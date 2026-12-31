@@ -60,7 +60,13 @@ export function Compete({ ranking: rankingProp, league: leagueProp, tournaments:
     ]).then(([board, leagueData, eventData]) => {
       if (cancelled) return;
       setRanking((board.rows || []).map((row) => ({ id: row.name, name: row.name, rating: row.rating, games: row.games })));
-      setLeague({ name: leagueData.name || "Wochenliga", week: "letzte 7 Tage", members: leagueData.members || [] });
+      setLeague({
+        name: leagueData.name || "Wochenliga",
+        week: "letzte 7 Tage",
+        members: leagueData.members || [],
+        groups: leagueData.groups || [],
+        movements: leagueData.movements || [],
+      });
       setTournaments((eventData.events || []).map((event) => ({
         id: event.id,
         name: event.name,
@@ -116,15 +122,34 @@ export function Compete({ ranking: rankingProp, league: leagueProp, tournaments:
         <div className="card stack">
           <h2>Liga-Tabelle</h2>
           <p className="muted">{leagueView.name} · {leagueView.week}</p>
-          {leagueRows.map((row) => (
-            <div className="row" key={row.id}>
-              <span>{row.place}.</span>
-              <span>{row.name}</span>
-              <span>{row.points} Pkt</span>
-              <span className="muted">{row.wins}-{row.draws}-{row.losses}</span>
+          {(leagueView.groups?.length ? leagueView.groups : [{ id: "one", name: leagueView.name, members: leagueRows }]).map((group) => (
+            <div key={group.id} className="stack">
+              <strong>{group.name}</strong>
+              {(group.members || []).map((row) => (
+                <div className="row" key={row.id}>
+                  <span>{row.place}.</span>
+                  <span>{row.name}</span>
+                  <span>{row.points} Pkt</span>
+                  <span className="muted">{row.wins}-{row.draws}-{row.losses}</span>
+                </div>
+              ))}
             </div>
           ))}
-          <p className="muted">Punkte aus beendeten Online-Partien der letzten sieben Tage. Sieg zählt 2, Remis zählt 1.</p>
+          {(leagueView.movements || []).filter((move) => move.reason !== "stay").map((move) => (
+            <p key={move.id} className="muted">{move.name || move.id}: {move.reason === "promote" ? "steigt auf" : "steigt ab"}</p>
+          ))}
+          <p className="muted">Punkte aus beendeten Online-Partien der letzten sieben Tage. Sieg zählt 2, Remis zählt 1. Der Erste einer unteren Gruppe steigt auf, der Letzte einer oberen Gruppe steigt ab.</p>
+          {live && <button onClick={async () => {
+            const response = await fetch("/api/league/close", { method: "POST" });
+            const data = await response.json();
+            setLeague({
+              name: data.name || "Wochenliga",
+              week: "letzte 7 Tage",
+              members: data.members || [],
+              groups: data.groups || [],
+              movements: data.movements || [],
+            });
+          }}>Woche abschließen</button>}
         </div>
       )}
 
