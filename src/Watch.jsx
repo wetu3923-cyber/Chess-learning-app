@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import { Piece } from "./pieces.jsx";
-import { squareName } from "./rules.js";
+import { squareIsDark, squareName } from "./rules.js";
 
 export function Watch({ pieces = "drawn", onNav }) {
   const [games, setGames] = useState([]);
@@ -51,7 +51,7 @@ export function Watch({ pieces = "drawn", onNav }) {
             const file = square.charCodeAt(0) - 97;
             const rank = Number(square[1]);
             return (
-              <button key={square} className={`square ${(file + rank) % 2 === 0 ? "dark" : "light"}`} aria-label={square}>
+              <button key={square} className={`square ${squareIsDark(square) ? "dark" : "light"}`} aria-label={square}>
                 {piece && <Piece type={piece.type} color={piece.color} setName={pieces} />}
               </button>
             );

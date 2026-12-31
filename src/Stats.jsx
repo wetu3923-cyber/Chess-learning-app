@@ -45,7 +45,7 @@ export function Stats({ onNav }) {
         setReviewNote("Prüfung fehlgeschlagen.");
         return;
       }
-      setReviewNote(`${counted} Partien geprüft. Mittlere Genauigkeit ${Math.round(accuracy / counted)}. Schwache Züge: ${weak}.`);
+      setReviewNote(`${counted} ${counted === 1 ? "Partie" : "Partien"} geprüft. Mittlere Genauigkeit ${Math.round(accuracy / counted)}. Schwache Züge: ${weak}.`);
     } catch {
       setReviewNote("Der Server ist nicht erreichbar.");
     }

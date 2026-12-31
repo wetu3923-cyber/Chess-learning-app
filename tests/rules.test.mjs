@@ -8,6 +8,7 @@ import {
   importFen,
   importPgn,
   playMove,
+  squareIsDark,
 } from "../src/rules.js";
 
 test("Rochade auf beiden Seiten ist erlaubt", () => {
@@ -89,4 +90,11 @@ test("Ein illegaler Zug wird abgelehnt", () => {
   const game = createGame();
   assert.equal(playMove(game, "e2", "e5"), null);
   assert.equal(game.history().length, 0);
+});
+
+test("a1 ist ein dunkles Feld und h1 ein helles", () => {
+  assert.equal(squareIsDark("a1"), true);
+  assert.equal(squareIsDark("h1"), false);
+  assert.equal(squareIsDark("a8"), false);
+  assert.equal(squareIsDark("e4"), false);
 });

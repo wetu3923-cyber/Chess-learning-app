@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Piece } from "./pieces.jsx";
-import { squareName } from "./rules.js";
+import { squareIsDark, squareName } from "./rules.js";
 import * as chess960 from "./variants/chess960.js";
 import * as crazyhouse from "./variants/crazyhouse.js";
 import * as threeCheck from "./variants/threeCheck.js";
@@ -66,7 +66,7 @@ function BughousePlay() {
                 const file = square.charCodeAt(0) - 97;
                 const rank = Number(square[1]);
                 return (
-                  <button key={square} className={`square ${(file + rank) % 2 === 0 ? "dark" : "light"} ${selected?.board === boardIndex && selected.square === square ? "selected" : ""} ${targets.includes(square) ? "target" : ""}`} aria-label={`${boardIndex === 0 ? "A" : "B"} ${square}`} onClick={() => onSquare(boardIndex, square)}>
+                  <button key={square} className={`square ${squareIsDark(square) ? "dark" : "light"} ${selected?.board === boardIndex && selected.square === square ? "selected" : ""} ${targets.includes(square) ? "target" : ""}`} aria-label={`${boardIndex === 0 ? "A" : "B"} ${square}`} onClick={() => onSquare(boardIndex, square)}>
                     {piece && <Piece type={piece.type} color={piece.color} setName="drawn" />}
                   </button>
                 );
@@ -115,6 +115,8 @@ function FourPlay() {
   return (
     <div className="stack">
       <p>4 Spieler an einem Gerät. Am Zug: {{ red: "Rot", blue: "Blau", yellow: "Gelb", green: "Grün" }[state.turn]}. Ein Zug, der den eigenen König im Schach lässt, ist verboten.{fourPlayer.kingAttacked(state, state.turn) ? " Schach." : ""}</p>
+      <p className="muted">Das Brett ist breiter als der Bildschirm. Seitlich schieben, um alle Armeen zu sehen.</p>
+      <div className="board-scroll">
       <div className="board wide" role="grid" aria-label="Brett für vier Spieler">
         {cells.map((square, index) => {
           if (!square) return <span key={`empty-${index}`} className="square empty" />;
@@ -126,6 +128,7 @@ function FourPlay() {
           );
         })}
       </div>
+      </div>
       {status.over && <div className="banner">Gewonnen: {status.winner}</div>}
       <button onClick={() => { setState(fourPlayer.createFourPlayer()); setSelected(null); }}>Neue Partie</button>
     </div>
@@ -134,7 +137,7 @@ function FourPlay() {
 
 const ENGINES = {
   chess960: {
-    create: () => chess960.createChess960(518),
+    create: () => chess960.createChess960(Math.floor(Math.random() * 960)),
     legalMoves: chess960.legalMoves,
     playMove: chess960.playMove,
     status: chess960.gameStatus,
@@ -293,9 +296,7 @@ function PlayableBoard({ variant }) {
         {squares.map((square) => {
           const piece = engine.get(state, square);
           const shown = !visible || visible.has(square);
-          const file = square.charCodeAt(0) - 97;
-          const rank = Number(square[1]);
-          const dark = (file + rank) % 2 === 0;
+          const dark = squareIsDark(square);
           return (
             <button
               key={`${square}-${version}`}

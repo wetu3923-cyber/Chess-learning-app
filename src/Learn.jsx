@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { LESSONS, checkLessonMove, lessonText } from "./lessons.js";
 import { Piece } from "./pieces.jsx";
-import { squareName } from "./rules.js";
+import { squareIsDark, squareName } from "./rules.js";
 import { planMatches } from "./stats.js";
 import {
   ENDGAMES,
@@ -97,7 +97,7 @@ function MiniBoard({ fen, pieces, selected, onSquare, hidePieces, flipped }) {
         const piece = hidePieces ? null : game.get(square);
         const file = square.charCodeAt(0) - 97;
         const rank = Number(square[1]);
-        const dark = (file + rank) % 2 === 0;
+        const dark = squareIsDark(square);
         return (
           <button
             key={square}
@@ -213,9 +213,9 @@ function LessonPane({ t, locale, pieces }) {
           <textarea value={plan} onChange={(event) => setPlan(event.target.value)} aria-label={locale === "en" ? "Your plan" : "Dein Plan"} />
         </label>
       </div>
-      <MiniBoard fen={fen} pieces={pieces} selected={selected} onSquare={onSquare} />
       {planNote && <p className="muted">{planNote}</p>}
       {notice && <div className="banner">{notice}</div>}
+      <MiniBoard fen={fen} pieces={pieces} selected={selected} onSquare={onSquare} />
       <div className="row">
         <button onClick={() => load(index)}>{t.reset}</button>
         <button className="primary" onClick={() => load((index + 1) % LESSONS.length)}>{t.next}</button>
@@ -243,8 +243,8 @@ function CoordPane({ t, pieces }) {
         <p className="muted">{t.named}</p>
         <strong>{target}</strong>
       </div>
-      <MiniBoard fen={emptyFen} pieces={pieces} onSquare={onSquare} hidePieces />
       {notice && <div className="banner">{notice}</div>}
+      <MiniBoard fen={emptyFen} pieces={pieces} onSquare={onSquare} hidePieces />
       <button className="primary" onClick={() => { setTarget(pickCoordinate()); setNotice(""); }}>{t.next}</button>
     </div>
   );

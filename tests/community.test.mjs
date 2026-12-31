@@ -57,6 +57,8 @@ test("Community und Server-Fernschach", async () => {
 
     const childChat = await api("/api/chat", { method: "POST", token: kid.body.token, body: { name: "Anna", body: "Hi" } });
     assert.equal(childChat.status, 403);
+    const childForum = await api("/api/forum", { token: kid.body.token });
+    assert.equal(childForum.status, 403);
 
     const club = await api("/api/clubs", { method: "POST", token: anna.body.token, body: { name: "Turmclub" } });
     assert.equal(club.status, 200);

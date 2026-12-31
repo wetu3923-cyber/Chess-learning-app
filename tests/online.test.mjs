@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 const port = 8791;
 const base = `http://127.0.0.1:${port}`;
@@ -43,6 +44,18 @@ test("Server prüft Züge, führt die Uhr und wertet die Partie", async () => {
     const black = await api("/api/register", { method: "POST", body: { email: "schwarz@example.test", password: "passwort1", name: "Schwarz", birthYear: 1991 } });
     assert.equal(white.status, 200);
     assert.equal(black.status, 200);
+
+    const badYear = await api("/api/register", { method: "POST", body: { email: "jahr@example.test", password: "passwort1", name: "Jahr", birthYear: "abc" } });
+    assert.equal(badYear.status, 400);
+    const seekAgain = await api("/api/seek", { method: "POST", token: white.body.token, body: { pool: "rapid" } });
+    const seekAgain2 = await api("/api/seek", { method: "POST", token: white.body.token, body: { pool: "rapid" } });
+    assert.equal(seekAgain.body.game.status, "waiting");
+    assert.equal(seekAgain2.body.game.status, "waiting");
+    const probe = new DatabaseSync(join(dir, "test.sqlite"));
+    const waitingCount = probe.prepare("SELECT COUNT(*) AS n FROM games WHERE status = 'waiting' AND white_id = ?").get(white.body.user.id);
+    probe.close();
+    assert.equal(waitingCount.n, 1);
+    await api("/api/seek/cancel", { method: "POST", token: white.body.token });
 
     const seekWhite = await api("/api/seek", { method: "POST", token: white.body.token, body: { pool: "blitz" } });
     const seekBlack = await api("/api/seek", { method: "POST", token: black.body.token, body: { pool: "blitz" } });

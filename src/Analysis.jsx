@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { Piece } from "./pieces.jsx";
-import { squareName } from "./rules.js";
+import { squareIsDark, squareName } from "./rules.js";
 import { errorPlan } from "./stats.js";
 import {
   ENGINE_NOTE,
@@ -74,7 +74,7 @@ function PracticeBoard({ fen, selected, note, onSquare }) {
           const file = square.charCodeAt(0) - 97;
           const rank = Number(square[1]);
           return (
-            <button key={square} className={`square ${(file + rank) % 2 === 0 ? "dark" : "light"} ${selected === square ? "selected" : ""}`} aria-label={square} onClick={() => onSquare(square)}>
+            <button key={square} className={`square ${squareIsDark(square) ? "dark" : "light"} ${selected === square ? "selected" : ""}`} aria-label={square} onClick={() => onSquare(square)}>
               {piece && <Piece type={piece.type} color={piece.color} setName="drawn" />}
             </button>
           );
@@ -316,7 +316,7 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
           {review.moves.map((move, index) => (
             <article key={`${move.ply}-${move.san}`} className="card stack">
               <strong>{moveLabel(move.ply)} {move.san} · {classLabel(move.classification, locale)}</strong>
-              <p>{review.engine === "Stockfish 19" ? (move.best?.san && move.best.san !== move.san ? `Besser war ${move.best.san}.` : "Der Zug war in Ordnung.") : coachLines[index]?.text}</p>
+              <p>{review.engine === "Stockfish 19" ? (move.classification !== "gut" && move.best?.san && move.best.san !== move.san ? `Besser war ${move.best.san}.` : "Der Zug war in Ordnung.") : coachLines[index]?.text}</p>
               {move.best && <p className="muted">{t.best}: {move.best.san}</p>}
             </article>
           ))}

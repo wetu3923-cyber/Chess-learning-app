@@ -64,7 +64,16 @@ function json(res, status, body) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on("data", (chunk) => chunks.push(chunk));
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > 200000) {
+        reject(new Error("Anfrage zu groß."));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on("end", () => {
       try {
         resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {});
@@ -72,6 +81,7 @@ function readBody(req) {
         reject(error);
       }
     });
+    req.on("error", reject);
   });
 }
 
@@ -100,8 +110,6 @@ function publicGame(game) {
     whiteMs: game.white_ms,
     blackMs: game.black_ms,
     incrementMs: game.increment_ms,
-    whiteId: game.white_id,
-    blackId: game.black_id,
     turn: new Chess(game.fen).turn(),
   };
 }
@@ -126,8 +134,9 @@ function applyClock(game, now = Date.now()) {
 }
 
 function finishRatings(game) {
-  db.prepare("UPDATE games SET status = ?, result = ?, fen = ?, pgn = ?, moves = ?, white_ms = ?, black_ms = ?, turn_started_at = NULL WHERE id = ?")
+  const updated = db.prepare("UPDATE games SET status = ?, result = ?, fen = ?, pgn = ?, moves = ?, white_ms = ?, black_ms = ?, turn_started_at = NULL WHERE id = ? AND status = 'active'")
     .run(game.status, game.result, game.fen, game.pgn, game.moves || "", game.white_ms, game.black_ms, game.id);
+  if (!updated.changes) return;
   if (!game.white_id || !game.black_id || game.result === "*") return;
   const white = ratingFor(game.white_id, game.pool);
   const black = ratingFor(game.black_id, game.pool);
@@ -186,7 +195,7 @@ const server = createServer(async (req, res) => {
       const password = String(body.password || "");
       const name = String(body.name || "").trim();
       const birthYear = Number(body.birthYear);
-      if (!email.includes("@") || password.length < 8 || name.length < 2 || birthYear < 1900) {
+      if (!email.includes("@") || password.length < 8 || name.length < 2 || !Number.isInteger(birthYear) || birthYear < 1900 || birthYear > new Date().getFullYear()) {
         json(res, 400, { error: "Bitte E-Mail, Name, Geburtsjahr und ein Passwort mit mindestens 8 Zeichen angeben." });
         return;
       }
@@ -239,6 +248,12 @@ const server = createServer(async (req, res) => {
       const pool = custom ? `custom-${customMinutes}-${customIncrement}` : (["bullet", "blitz", "rapid"].includes(body.pool) ? body.pool : "blitz");
       const initial = custom ? customMinutes * 60000 : (pool === "bullet" ? 60000 : pool === "rapid" ? 600000 : 180000);
       const increment = custom ? customIncrement * 1000 : (pool === "blitz" ? 2000 : 0);
+      const active = db.prepare("SELECT * FROM games WHERE status = 'active' AND (white_id = ? OR black_id = ?) ORDER BY created_at DESC").get(user.id, user.id);
+      if (active) {
+        json(res, 200, { game: publicGame(active), color: active.white_id === user.id ? "w" : "b" });
+        return;
+      }
+      db.prepare("UPDATE games SET status = 'cancelled' WHERE status = 'waiting' AND white_id = ?").run(user.id);
       const mine = ratingFor(user.id, pool);
       const waiting = db.prepare("SELECT * FROM games WHERE status = 'waiting' AND pool = ? AND white_id != ?").all(pool, user.id)
         .find((game) => {
@@ -246,7 +261,11 @@ const server = createServer(async (req, res) => {
           return owner && Math.abs(ratingFor(game.white_id, pool).rating - mine.rating) <= 200;
         });
       if (waiting) {
-        db.prepare("UPDATE games SET black_id = ?, status = 'active', turn_started_at = ? WHERE id = ?").run(user.id, Date.now(), waiting.id);
+        const joined = db.prepare("UPDATE games SET black_id = ?, status = 'active', turn_started_at = ? WHERE id = ? AND status = 'waiting' AND black_id IS NULL").run(user.id, Date.now(), waiting.id);
+        if (!joined.changes) {
+          json(res, 409, { error: "Die Partie ist schon vergeben." });
+          return;
+        }
         const game = loadGame(waiting.id);
         broadcast(game);
         json(res, 200, { game: publicGame(game), color: "b" });
@@ -279,6 +298,7 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/league/close") {
+      if (!user) return json(res, 401, { error: "Nicht angemeldet." });
       json(res, 200, leagueApi.closeWeek());
       return;
     }
@@ -375,7 +395,9 @@ const server = createServer(async (req, res) => {
           return;
         }
         if (req.method === "GET" && url.pathname === "/api/correspondence/invite") {
-          json(res, 200, correspondence.inviteLink({ gameId: url.searchParams.get("gameId"), origin: "http://127.0.0.1:5173" }));
+          const token = url.searchParams.get("token");
+          if (!token) return json(res, 401, { error: "Einladungstoken fehlt." });
+          json(res, 200, correspondence.inviteLink({ token, origin: "http://127.0.0.1:5173" }));
           return;
         }
       } catch (error) {
@@ -386,13 +408,20 @@ const server = createServer(async (req, res) => {
     if (url.pathname.startsWith("/api/friends") || url.pathname.startsWith("/api/chat") || url.pathname.startsWith("/api/clubs") || url.pathname.startsWith("/api/forum") || url.pathname === "/api/block" || url.pathname === "/api/report") {
       try {
         if (req.method === "GET" && url.pathname === "/api/clubs") return json(res, 200, { clubs: community.listClubs() });
-        if (req.method === "GET" && url.pathname === "/api/forum") return json(res, 200, { posts: community.listForum() });
+        if (req.method === "GET" && url.pathname === "/api/forum") {
+          if (user?.role === "child") return json(res, 403, { error: "Kinderprofile nutzen keinen öffentlichen Chat und kein Forum." });
+          return json(res, 200, { posts: community.listForum() });
+        }
         if (!user) return json(res, 401, { error: "Nicht angemeldet." });
         const body = req.method === "POST" ? await readBody(req) : {};
         if (req.method === "GET" && url.pathname === "/api/friends") return json(res, 200, { friends: community.listFriends(user) });
         if (req.method === "POST" && url.pathname === "/api/friends") return json(res, 200, community.addFriend(user, body.name));
         if (req.method === "POST" && url.pathname === "/api/chat") return json(res, 200, community.sendMessage(user, body.name, body.body));
-        if (req.method === "GET" && url.pathname === "/api/chat") return json(res, 200, { messages: community.listMessages(user, url.searchParams.get("with")) });
+        if (req.method === "GET" && url.pathname === "/api/chat") {
+          const withName = url.searchParams.get("with");
+          if (!withName) return json(res, 400, { error: "Name fehlt." });
+          return json(res, 200, { messages: community.listMessages(user, withName) });
+        }
         if (req.method === "POST" && url.pathname === "/api/clubs") return json(res, 200, community.createClub(user, body.name));
         if (req.method === "POST" && url.pathname === "/api/clubs/join") return json(res, 200, community.joinClub(user, body.id));
         if (req.method === "POST" && url.pathname === "/api/forum") return json(res, 200, community.postForum(user, body.title, body.body));

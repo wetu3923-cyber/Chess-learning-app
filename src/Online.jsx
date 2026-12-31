@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import { Piece } from "./pieces.jsx";
-import { squareName } from "./rules.js";
+import { needsPromotion, squareIsDark, squareName } from "./rules.js";
 import { socketUrl } from "./net.js";
 
 async function api(path, { method = "GET", token, body } = {}) {
@@ -28,6 +28,7 @@ export function Online({ t, pieces, onNav }) {
   const [minutes, setMinutes] = useState("15");
   const [increment, setIncrement] = useState("10");
   const [boardRows, setBoardRows] = useState([]);
+  const [promotion, setPromotion] = useState(null);
 
   useEffect(() => {
     const raw = localStorage.getItem("zugwerk-open-game");
@@ -98,17 +99,30 @@ export function Online({ t, pieces, onNav }) {
     setGame(body.game);
   }
 
+  function sendMove(from, to, promo) {
+    const socket = new WebSocket(socketUrl(token, game.id));
+    socket.addEventListener("open", () => {
+      socket.send(JSON.stringify({ type: "move", from, to, promotion: promo || "q" }));
+      socket.close();
+    });
+    setSelected(null);
+    setPromotion(null);
+  }
+
   function clickSquare(square) {
-    if (!game || game.status !== "active") return;
+    if (!game) return;
+    if (game.status !== "active") {
+      setError("Die Partie hat noch nicht begonnen.");
+      return;
+    }
     const chess = new Chess(game.fen);
     if (chess.turn() !== color) return;
     if (selected && selected !== square) {
-      const socket = new WebSocket(socketUrl(token, game.id));
-      socket.addEventListener("open", () => {
-        socket.send(JSON.stringify({ type: "move", from: selected, to: square, promotion: "q" }));
-        socket.close();
-      });
-      setSelected(null);
+      if (needsPromotion(chess, selected, square)) {
+        setPromotion({ from: selected, to: square });
+        return;
+      }
+      sendMove(selected, square, "q");
       return;
     }
     setSelected(square);
@@ -168,14 +182,29 @@ export function Online({ t, pieces, onNav }) {
             const file = square.charCodeAt(0) - 97;
             const rank = Number(square[1]);
             return (
-              <button key={square} data-square={square} className={`square ${(file + rank) % 2 === 0 ? "dark" : "light"} ${selected === square ? "selected" : ""}`} aria-label={square} onClick={() => clickSquare(square)}>
+              <button key={square} data-square={square} className={`square ${squareIsDark(square) ? "dark" : "light"} ${selected === square ? "selected" : ""}`} aria-label={square} onClick={() => clickSquare(square)}>
                 {piece && <Piece type={piece.type} color={piece.color} setName={pieces} />}
               </button>
             );
           })}
         </div>
       )}
-      {game && <p className="clocks"><span>{Math.ceil(game.blackMs / 1000)}s</span><span>{Math.ceil(game.whiteMs / 1000)}s</span></p>}
+      {promotion && (
+        <div className="card stack">
+          <strong>Umwandeln</strong>
+          <div className="row">
+            {["q", "r", "b", "n"].map((piece) => (
+              <button key={piece} onClick={() => sendMove(promotion.from, promotion.to, piece)}>{piece.toUpperCase()}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {game && (
+        <p className="clocks">
+          <span>{color === "b" ? "Weiß" : "Schwarz"} {Math.ceil((color === "b" ? game.whiteMs : game.blackMs) / 1000)}s</span>
+          <span>Du {Math.ceil((color === "b" ? game.blackMs : game.whiteMs) / 1000)}s</span>
+        </p>
+      )}
       {token && (
         <button onClick={async () => {
           await api("/api/account", { method: "DELETE", token });
