@@ -58,6 +58,11 @@ test("Zuschauen und Event-Anmeldung", async () => {
     assert.equal(joined.status, 200);
     const again = await api("/api/events");
     assert.equal(again.body.events.find((event) => event.id === "arena-abend").players, 1);
+    assert.equal(joined.body.game.status, "waiting");
+    const second = await api("/api/events/join", { method: "POST", token: black.body.token, body: { id: "arena-abend" } });
+    assert.equal(second.status, 200);
+    assert.equal(second.body.game.status, "active");
+    assert.equal(second.body.color, "b");
 
     const created = await api("/api/correspondence", { method: "POST", body: {} });
     const opened = await api("/api/correspondence/open", { method: "POST", body: { token: created.body.inviteToken } });

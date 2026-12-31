@@ -20,7 +20,7 @@ Stand: Abschluss der baubaren Punkte, 30.12.2026. Status nur: `geplant`, `konzep
 | R09 | Ziehen per Wischen | 1 | fertig |
 | R10 | Premoves | 1 | teilweise |
 | R11 | Zugbestätigung | 1 | fertig |
-| R12 | Pfeile und Markierungen | 1 | teilweise |
+| R12 | Pfeile und Markierungen | 1 | fertig |
 | R13 | PGN-Import und -Export | 1 | teilweise |
 | R14 | FEN-Import und -Export | 1 | fertig |
 

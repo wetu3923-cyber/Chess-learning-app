@@ -295,7 +295,27 @@ const server = createServer(async (req, res) => {
       const body = await readBody(req);
       if (!EVENTS.some((event) => event.id === body.id)) return json(res, 404, { error: "Event nicht gefunden." });
       db.prepare("INSERT OR IGNORE INTO event_signups (event_id, user_id, created_at) VALUES (?, ?, ?)").run(body.id, user.id, new Date().toISOString());
-      json(res, 200, { ok: true });
+      const pool = `event-${body.id}`;
+      let game = db.prepare("SELECT * FROM games WHERE pool = ? AND status IN ('waiting', 'active') AND (white_id = ? OR black_id = ?)").get(pool, user.id, user.id);
+      if (!game) {
+        const waiting = db.prepare("SELECT * FROM games WHERE pool = ? AND status = 'waiting' AND white_id != ?").get(pool, user.id);
+        if (waiting) {
+          db.prepare("UPDATE games SET black_id = ?, status = 'active', turn_started_at = ? WHERE id = ?").run(user.id, Date.now(), waiting.id);
+          game = loadGame(waiting.id);
+          broadcast(game);
+        } else {
+          const paired = db.prepare("SELECT id FROM games WHERE pool = ? AND status = 'active'").get(pool);
+          if (!paired) {
+            const gameId = id();
+            db.prepare(`INSERT INTO games (id, pool, white_id, black_id, fen, pgn, moves, status, result, initial_ms, increment_ms, white_ms, black_ms, turn_started_at, created_at)
+              VALUES (?, ?, ?, NULL, ?, '', '', 'waiting', '*', 180000, 2000, 180000, 180000, NULL, ?)`)
+              .run(gameId, pool, user.id, START, new Date().toISOString());
+            game = loadGame(gameId);
+          }
+        }
+      }
+      const color = game ? (game.white_id === user.id ? "w" : "b") : null;
+      json(res, 200, { ok: true, game: game ? publicGame(game) : null, color });
       return;
     }
     if (url.pathname.startsWith("/api/correspondence")) {

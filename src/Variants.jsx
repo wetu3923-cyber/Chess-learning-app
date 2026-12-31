@@ -31,17 +31,15 @@ const BOARD_SQUARES = (() => {
 
 function BughousePlay() {
   const [state, setState] = useState(() => bughouse.createBughouse());
-  const [boardIndex, setBoardIndex] = useState(0);
   const [selected, setSelected] = useState(null);
   const [, setVersion] = useState(0);
   const status = bughouse.gameStatus(state);
-  const targets = selected ? bughouse.legalMoves(state, boardIndex, selected).map((move) => move.to) : [];
 
-  function onSquare(square) {
+  function onSquare(boardIndex, square) {
     if (status.over) return;
-    if (selected && selected !== square) {
+    if (selected && selected.board === boardIndex && selected.square !== square) {
       const next = bughouse.cloneBughouse(state);
-      const played = bughouse.playMove(next, boardIndex, selected, square, "q");
+      const played = bughouse.playMove(next, boardIndex, selected.square, square, "q");
       setSelected(null);
       if (played) {
         setState(next);
@@ -50,30 +48,33 @@ function BughousePlay() {
       return;
     }
     const piece = bughouse.getBoardPiece(state, boardIndex, square);
-    if (piece && piece.color === bughouse.boardTurn(state, boardIndex)) setSelected(square);
+    if (piece && piece.color === bughouse.boardTurn(state, boardIndex)) setSelected({ board: boardIndex, square });
     else setSelected(null);
   }
 
   return (
     <div className="stack">
-      <p>Bughouse an einem Gerät. Geschlagene Figuren gehen an den Partner.</p>
-      <div className="row">
-        <button className={boardIndex === 0 ? "primary" : ""} onClick={() => { setBoardIndex(0); setSelected(null); }}>Brett A</button>
-        <button className={boardIndex === 1 ? "primary" : ""} onClick={() => { setBoardIndex(1); setSelected(null); }}>Brett B</button>
-      </div>
-      <p>{bughouse.boardTurn(state, boardIndex) === "w" ? "Weiß" : "Schwarz"} am Zug auf Brett {boardIndex === 0 ? "A" : "B"}</p>
-      <div className="board" role="grid" aria-label="Bughouse-Brett">
-        {BOARD_SQUARES.map((square) => {
-          const piece = bughouse.getBoardPiece(state, boardIndex, square);
-          const file = square.charCodeAt(0) - 97;
-          const rank = Number(square[1]);
-          return (
-            <button key={square} className={`square ${(file + rank) % 2 === 0 ? "dark" : "light"} ${selected === square ? "selected" : ""} ${targets.includes(square) ? "target" : ""}`} aria-label={square} onClick={() => onSquare(square)}>
-              {piece && <Piece type={piece.type} color={piece.color} setName="drawn" />}
-            </button>
-          );
-        })}
-      </div>
+      <p>Bughouse an einem Gerät. Beide Bretter sind sichtbar. Geschlagene Figuren gehen an den Partner.</p>
+      {[0, 1].map((boardIndex) => {
+        const targets = selected?.board === boardIndex ? bughouse.legalMoves(state, boardIndex, selected.square).map((move) => move.to) : [];
+        return (
+          <div key={boardIndex} className="stack">
+            <p>Brett {boardIndex === 0 ? "A" : "B"} · {bughouse.boardTurn(state, boardIndex) === "w" ? "Weiß" : "Schwarz"} am Zug</p>
+            <div className="board" role="grid" aria-label={`Bughouse-Brett ${boardIndex === 0 ? "A" : "B"}`}>
+              {BOARD_SQUARES.map((square) => {
+                const piece = bughouse.getBoardPiece(state, boardIndex, square);
+                const file = square.charCodeAt(0) - 97;
+                const rank = Number(square[1]);
+                return (
+                  <button key={square} className={`square ${(file + rank) % 2 === 0 ? "dark" : "light"} ${selected?.board === boardIndex && selected.square === square ? "selected" : ""} ${targets.includes(square) ? "target" : ""}`} aria-label={`${boardIndex === 0 ? "A" : "B"} ${square}`} onClick={() => onSquare(boardIndex, square)}>
+                    {piece && <Piece type={piece.type} color={piece.color} setName="drawn" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
       {["A-white", "A-black", "B-white", "B-black"].map((seat) => (
         <p key={seat} className="muted">Hand {seat.replace("A-", "Brett A, ").replace("B-", "Brett B, ").replace("white", "Weiß").replace("black", "Schwarz")}: {Object.entries(state.pockets[seat]).map(([role, count]) => `${role}${count}`).join(" ")}</p>
       ))}
@@ -113,7 +114,7 @@ function FourPlay() {
 
   return (
     <div className="stack">
-      <p>4 Spieler an einem Gerät. Am Zug: {state.turn}. Ohne Schachprüfung.</p>
+      <p>4 Spieler an einem Gerät. Am Zug: {{ red: "Rot", blue: "Blau", yellow: "Gelb", green: "Grün" }[state.turn]}. Ein Zug, der den eigenen König im Schach lässt, ist verboten.{fourPlayer.kingAttacked(state, state.turn) ? " Schach." : ""}</p>
       <div className="board wide" role="grid" aria-label="Brett für vier Spieler">
         {cells.map((square, index) => {
           if (!square) return <span key={`empty-${index}`} className="square empty" />;

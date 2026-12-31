@@ -163,3 +163,19 @@ test("4-Spieler legt vier Armeen auf 160 Felder und wechselt die Farbe", () => {
   assert.equal(game.turn, "blue");
   assert.equal(fourPlayerStatus(game).over, false);
 });
+
+test("4-Spieler lässt den König nicht im Schach stehen", async () => {
+  const { kingAttacked } = await import("../src/variants/fourPlayer.js");
+  const game = createFourPlayer();
+  game.pieces = {
+    h1: { type: "k", color: "red" },
+    h4: { type: "r", color: "blue" },
+    a8: { type: "k", color: "blue" },
+    h14: { type: "k", color: "yellow" },
+    n8: { type: "k", color: "green" },
+  };
+  game.turn = "red";
+  assert.equal(kingAttacked(game, "red"), true);
+  assert.equal(fourPlayerMoves(game, "h1").some((move) => move.to === "h2"), false);
+  assert.ok(fourPlayerMoves(game, "h1").some((move) => move.to === "g1"));
+});

@@ -51,7 +51,15 @@ export function News({ onNav }) {
             body: JSON.stringify({ id: event.id }),
           });
           const data = await response.json();
-          setNotice(response.ok ? `Angemeldet für ${event.name}.` : data.error);
+          if (!response.ok) {
+            setNotice(data.error);
+          } else if (data.game) {
+            localStorage.setItem("zugwerk-open-game", JSON.stringify({ id: data.game.id, color: data.color }));
+            setNotice(data.game.status === "active" ? `Partie für ${event.name} läuft.` : `Angemeldet für ${event.name}. Warte auf den zweiten Spieler.`);
+            onNav("online");
+          } else {
+            setNotice(`Angemeldet für ${event.name}.`);
+          }
           refresh();
         }}>{event.name} · {event.kind} · {event.players} angemeldet</button>
       ))}
