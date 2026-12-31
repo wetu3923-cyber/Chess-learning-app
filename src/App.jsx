@@ -651,6 +651,11 @@ function Settings({ t, settings, updateSettings, onNav }) {
         <button className={settings.locale === "en" ? "primary" : ""} onClick={() => updateSettings({ locale: "en" })}>English</button>
       </div>
       <div className="card stack">
+        <strong>Server</strong>
+        <p className="muted">In der Android-App die Adresse des Zugwerk-Servers eintragen, zum Beispiel http://192.168.1.10:8787. Lokales Spiel braucht keinen Server.</p>
+        <label>Serveradresse<input aria-label="Serveradresse" placeholder="http://192.168.1.10:8787" defaultValue={localStorage.getItem("zugwerk-server") || ""} onBlur={(event) => localStorage.setItem("zugwerk-server", event.target.value.trim())} /></label>
+      </div>
+      <div className="card stack">
         <strong>Familienprofil</strong>
         <p className="muted">Das Kinderprofil bleibt in derselben App. Chat und Forum sind dann gesperrt.</p>
         <div className="row">
