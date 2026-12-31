@@ -1,0 +1,11 @@
+{
+  "appId": "app.zugwerk.chess",
+  "appName": "Zugwerk",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

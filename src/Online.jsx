@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import { Piece } from "./pieces.jsx";
 import { squareName } from "./rules.js";
+import { socketUrl } from "./net.js";
 
 async function api(path, { method = "GET", token, body } = {}) {
   const response = await fetch(path, {
@@ -59,7 +60,7 @@ export function Online({ t, pieces, onNav }) {
 
   useEffect(() => {
     if (!token || !game) return undefined;
-    const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?token=${token}&game=${game.id}`);
+    const socket = new WebSocket(socketUrl(token, game.id));
     socket.addEventListener("message", (event) => {
       const message = JSON.parse(event.data);
       if (message.type === "state") setGame(message.game);
@@ -102,7 +103,7 @@ export function Online({ t, pieces, onNav }) {
     const chess = new Chess(game.fen);
     if (chess.turn() !== color) return;
     if (selected && selected !== square) {
-      const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?token=${token}&game=${game.id}`);
+      const socket = new WebSocket(socketUrl(token, game.id));
       socket.addEventListener("open", () => {
         socket.send(JSON.stringify({ type: "move", from: selected, to: square, promotion: "q" }));
         socket.close();

@@ -6,7 +6,8 @@ Die Web-App ist lokal spielbar. Online braucht den lokalen Server. `npm test` pr
 
 Nicht fertig, weil dieser Rechner oder eine externe Stelle fehlt:
 
-- Eine native iOS-App braucht einen Mac mit Xcode. Ein Android-Paket braucht Android Studio. Beides fehlt hier. Die Hinweise stehen in `docs/phase-5/MOBIL.md`.
+- Die Android-Debug-APK ist gebaut. Ein iOS-Build braucht weiter einen Mac mit Xcode. Die Hinweise stehen in `docs/phase-5/MOBIL.md`.
+- Auf diesem Rechner gibt es keinen Android-Emulator und kein angeschlossenes Handy. Die APK wurde gebaut und auf Paketname und enthaltene Web-Dateien geprüft, aber nicht auf einem Gerät gestartet.
 - Die Store-Einreichung, ein Impressum mit echter Firma und eine anwaltliche Lizenzprüfung fehlen.
 - Es gibt kein Bezahlmodell in der App. Ein späteres Abo darf weder Wertung noch Bedenkzeit ändern.
 
