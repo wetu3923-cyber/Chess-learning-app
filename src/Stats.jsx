@@ -18,26 +18,34 @@ export function Stats({ onNav }) {
   const summary = summarizeGames(games);
   const [reviewNote, setReviewNote] = useState("");
 
-  async function reviewLast() {
-    const last = games[0];
-    if (!last?.pgn) {
+  async function reviewArchive() {
+    const pending = games.filter((game) => game.pgn).slice(0, 5);
+    if (!pending.length) {
       setReviewNote("Keine gespeicherte Partie.");
       return;
     }
-    setReviewNote("Die Engine prüft die letzte Partie.");
+    setReviewNote(`Die Engine prüft ${pending.length} Partien.`);
+    let accuracy = 0;
+    let weak = 0;
+    let counted = 0;
     try {
-      const response = await fetch("/api/review", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pgn: last.pgn }),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        setReviewNote(data.error || "Prüfung fehlgeschlagen.");
+      for (const game of pending) {
+        const response = await fetch("/api/review", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ pgn: game.pgn }),
+        });
+        const data = await response.json();
+        if (!response.ok) continue;
+        accuracy += data.accuracy || 0;
+        weak += (data.moves || []).filter((move) => move.classification !== "gut").length;
+        counted += 1;
+      }
+      if (!counted) {
+        setReviewNote("Prüfung fehlgeschlagen.");
         return;
       }
-      const weak = (data.moves || []).filter((move) => move.classification !== "gut").length;
-      setReviewNote(`Genauigkeit ${data.accuracy}. Schwache Züge: ${weak}.`);
+      setReviewNote(`${counted} Partien geprüft. Mittlere Genauigkeit ${Math.round(accuracy / counted)}. Schwache Züge: ${weak}.`);
     } catch {
       setReviewNote("Der Server ist nicht erreichbar.");
     }
@@ -69,7 +77,7 @@ export function Stats({ onNav }) {
           <p key={reason}>{REASON[reason] || reason} · {count}</p>
         ))}
       </div>
-      <button onClick={reviewLast}>Letzte Partie mit der Engine prüfen</button>
+      <button onClick={reviewArchive}>Archiv mit der Engine prüfen</button>
       {reviewNote && <p className="banner">{reviewNote}</p>}
       <p className="muted">Die Schwächenkarte ist im freien Tarif sichtbar. Sie zählt Enden und erste Züge aus dem lokalen Archiv.</p>
       <button onClick={() => onNav("home")}>Start</button>

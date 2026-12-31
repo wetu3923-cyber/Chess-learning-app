@@ -4,7 +4,7 @@ import { loadStore } from "./storage.js";
 const NEWS = [
   { title: "Zugwerk ist lokal spielbar", body: "Brett, Bots und Fernschach laufen im Browser. Online braucht den lokalen Server." },
   { title: "Eigene Puzzle-Sammlung", body: "26 Aufgaben, Tagespuzzle, Zeitmodus und Duell an einem Gerät." },
-  { title: "Analyse ohne fremde Engine in der App", body: "Die Bewertung kommt von der lokalen Engine. Stockfish bleibt auf dem Server, sobald er angebunden ist." },
+  { title: "Stockfish prüft auf dem Server", body: "Die App schickt Stellungen an den Server. Stockfish bleibt dort und wird nicht mit der App ausgeliefert." },
 ];
 
 function achievements() {
@@ -55,14 +55,19 @@ export function News({ onNav }) {
             setNotice(data.error);
           } else if (data.game) {
             localStorage.setItem("zugwerk-open-game", JSON.stringify({ id: data.game.id, color: data.color }));
-            setNotice(data.game.status === "active" ? `Partie für ${event.name} läuft.` : `Angemeldet für ${event.name}. Warte auf den zweiten Spieler.`);
+            setNotice(`Partie für ${event.name} läuft. Runde ${data.event?.round || 1}.`);
             onNav("online");
           } else {
-            setNotice(`Angemeldet für ${event.name}.`);
+            setNotice(data.event?.status === "running" ? `${event.name} läuft. Du hast in dieser Runde keine offene Partie.` : `Angemeldet für ${event.name.replace(/\.$/, "")}. Das Turnier startet ab zwei Spielern.`);
           }
           refresh();
-        }}>{event.name} · {event.kind} · {event.players} angemeldet</button>
+        }}>{event.name} · {event.kind} · {event.players} angemeldet · {event.status === "running" ? "läuft" : event.status === "finished" ? "beendet" : event.status}{event.round ? ` · Runde ${event.round}` : ""}</button>
       ))}
+      {events.flatMap((event) => (event.pairings || []).map((pairing) => (
+        <p key={`${event.id}-${pairing.round}-${pairing.gameId || pairing.bye}`} className="muted">
+          {event.name} Runde {pairing.round}: {pairing.bye ? `${pairing.byeName} hat ein Freilos` : `${pairing.whiteName} gegen ${pairing.blackName} · ${pairing.result === "*" ? "läuft" : pairing.result}`}
+        </p>
+      )))}
       <h2>Erfolge</h2>
       {earned.length === 0 && <p className="muted">Noch kein Erfolg. Eine beendete Partie landet im Archiv.</p>}
       {earned.map((item) => <p key={item}>{item}</p>)}

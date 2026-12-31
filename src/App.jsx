@@ -307,10 +307,12 @@ function Play({ t, settings, mode, botId, playerColor, timeId, customMinutes, cu
   const [pending, setPending] = useState(null);
   const [promotion, setPromotion] = useState(null);
   const [premove, setPremove] = useState(null);
+  const premoveRef = useRef(null);
   const [result, setResult] = useState(null);
   const [clocks, setClocks] = useState({ w: time.ms, b: time.ms });
   const [importText, setImportText] = useState("");
   const [notice, setNotice] = useState("");
+  const [fps, setFps] = useState(0);
   const dragFrom = useRef(null);
   const bot = botById(botId);
   const status = gameStatus(game);
@@ -364,7 +366,9 @@ function Play({ t, settings, mode, botId, playerColor, timeId, customMinutes, cu
   function requestMove(from, to) {
     if (result) return;
     if (!humanTurn) {
-      setPremove({ from, to });
+      const queued = { from, to };
+      premoveRef.current = queued;
+      setPremove(queued);
       return;
     }
     if (needsPromotion(game, from, to)) {
@@ -384,14 +388,32 @@ function Play({ t, settings, mode, botId, playerColor, timeId, customMinutes, cu
       const move = chooseMove(game.fen(), botId);
       if (!move) return;
       applyMove(move.from, move.to, move.promotion);
-      if (premove) {
-        const queued = premove;
+      const queued = premoveRef.current;
+      if (queued) {
+        premoveRef.current = null;
         setPremove(null);
         applyMove(queued.from, queued.to);
       }
     }, 180);
     return () => clearTimeout(handle);
   }, [version, result, game, mode, playerColor, botId]);
+
+  useEffect(() => {
+    let frames = 0;
+    let start = performance.now();
+    let handle = 0;
+    const tick = (now) => {
+      frames += 1;
+      if (now - start >= 1000) {
+        setFps(frames);
+        frames = 0;
+        start = now;
+      }
+      handle = requestAnimationFrame(tick);
+    };
+    handle = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(handle);
+  }, []);
 
   useEffect(() => {
     if (!time.ms || result || status.over) return undefined;
@@ -527,6 +549,7 @@ function Play({ t, settings, mode, botId, playerColor, timeId, customMinutes, cu
         })}
       </div>
       {arrows.length > 0 && <p className="muted">{arrows.map((arrow) => `${arrow.from}→${arrow.to}`).join(" · ")}</p>}
+      {fps > 0 && <p className="muted">Brett: {fps} Bilder pro Sekunde</p>}
       {reasonText && <div className="banner">{reasonText}</div>}
       {result && <p className="muted">{advice}</p>}
       {twin && twin.id !== botId && (
