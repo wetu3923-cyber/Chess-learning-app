@@ -9,7 +9,7 @@ Nicht fertig, weil dieser Rechner oder eine externe Stelle fehlt:
 - Die Android-Debug-APK ist gebaut. Ein iOS-Build braucht weiter einen Mac mit Xcode. Die Hinweise stehen in `docs/phase-5/MOBIL.md`.
 - Auf diesem Rechner gibt es keinen Android-Emulator und kein angeschlossenes Handy. Die APK wurde gebaut und auf Paketname und enthaltene Web-Dateien geprüft, aber nicht auf einem Gerät gestartet.
 - Die Store-Einreichung, ein Impressum mit echter Firma und eine anwaltliche Lizenzprüfung fehlen.
-- Es gibt kein Bezahlmodell in der App. Ein späteres Abo darf weder Wertung noch Bedenkzeit ändern.
+- Die Abo-Seite zeigt Frei und Zugwerk Plus. Der Kauf ist nicht angebunden, es wird nichts abgebucht. Bis dahin bleiben die gebauten Funktionen frei. Ein Abo darf weder Wertung noch Bedenkzeit ändern.
 
 Bekannte Grenzen der gebauten Funktionen:
 

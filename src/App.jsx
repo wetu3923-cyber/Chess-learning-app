@@ -29,6 +29,7 @@ import { Watch } from "./Watch.jsx";
 import { News } from "./News.jsx";
 import { Stats } from "./Stats.jsx";
 import { Legal } from "./Legal.jsx";
+import { Abo } from "./Abo.jsx";
 import { styleTwin, timeAdvice } from "./stats.js";
 
 const TIMES = [
@@ -187,6 +188,7 @@ export function App() {
       {screen === "news" && <News onNav={setScreen} />}
       {screen === "stats" && <Stats onNav={setScreen} />}
       {screen === "legal" && <Legal onNav={setScreen} />}
+      {screen === "abo" && <Abo onNav={setScreen} childProfile={childProfile} />}
       {screen === "compete" && (
         <section className="stack">
           <Compete />
@@ -280,6 +282,7 @@ function Home(props) {
       <button onClick={() => onNav("news")}>Neuigkeiten</button>
       <button onClick={() => onNav("stats")}>Statistik</button>
       <button onClick={() => onNav("legal")}>Datenschutz</button>
+      <button onClick={() => onNav("abo")}>Abo</button>
       <Nav t={t} onNav={onNav} />
     </section>
   );
