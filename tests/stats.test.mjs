@@ -31,12 +31,14 @@ test("Fehlerplan nimmt höchstens drei Momente", () => {
   const filled = errorPlan({
     keyMoments: [{ ply: 6, san: "Nf6", classification: "grober Fehler" }],
     moves: [
-      { ply: 3, san: "Qh5", classification: "ungenau", best: { san: "Nf3" } },
-      { ply: 6, san: "Nf6", classification: "grober Fehler", best: { san: "g6" } },
+      { ply: 3, san: "Qh5", classification: "ungenau", best: { san: "Nf3" }, fen: "start-a" },
+      { ply: 6, san: "Nf6", classification: "grober Fehler", best: { san: "g6" }, fen: "start-b" },
     ],
   });
   assert.equal(filled.length, 2);
   assert.match(filled[1].text, /g6/);
+  assert.equal(filled[1].fen, "start-b");
+  assert.equal(filled[1].best, "g6");
 });
 
 test("Zeitmuster schlägt eine andere Bedenkzeit vor", () => {

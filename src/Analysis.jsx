@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import { Chess } from "chess.js";
+import { Piece } from "./pieces.jsx";
+import { squareName } from "./rules.js";
 import { errorPlan } from "./stats.js";
 import {
   ENGINE_NOTE,
@@ -56,6 +59,31 @@ const COPY = {
   },
 };
 
+function PracticeBoard({ fen, selected, note, onSquare }) {
+  const game = useMemo(() => new Chess(fen), [fen]);
+  const squares = [];
+  for (let rank = 0; rank < 8; rank += 1) {
+    for (let file = 0; file < 8; file += 1) squares.push(squareName(file, rank, false));
+  }
+  return (
+    <div className="stack">
+      {note && <div className="banner">{note}</div>}
+      <div className="board" role="grid" aria-label="Übungsbrett">
+        {squares.map((square) => {
+          const piece = game.get(square);
+          const file = square.charCodeAt(0) - 97;
+          const rank = Number(square[1]);
+          return (
+            <button key={square} className={`square ${(file + rank) % 2 === 0 ? "dark" : "light"} ${selected === square ? "selected" : ""}`} aria-label={square} onClick={() => onSquare(square)}>
+              {piece && <Piece type={piece.type} color={piece.color} setName="drawn" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function moveLabel(ply) {
   const number = Math.ceil(ply / 2);
   return ply % 2 === 1 ? `${number}.` : `${number}...`;
@@ -80,6 +108,10 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [engineNote, setEngineNote] = useState("");
+  const [practice, setPractice] = useState(null);
+  const [practiceFen, setPracticeFen] = useState("");
+  const [practicePick, setPracticePick] = useState(null);
+  const [practiceNote, setPracticeNote] = useState("");
   const t = COPY[locale];
   const note = engineNote || ENGINE_NOTE[locale];
   const percent = position ? evalBarPercent(position.score) : 50;
@@ -232,7 +264,45 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
           {errorPlan(review).length > 0 && (
             <div className="card stack">
               <strong>Fehlerplan</strong>
-              {errorPlan(review).map((item) => <p key={item.step}>{item.step}. {item.text}</p>)}
+              {errorPlan(review).map((item) => (
+                <div key={item.step} className="stack">
+                  <p>{item.step}. {item.text}</p>
+                  {item.fen && item.best && item.best !== "ein ruhigerer Zug" && (
+                    <button onClick={() => {
+                      setPractice(item);
+                      setPracticeFen(item.fen);
+                      setPracticePick(null);
+                      setPracticeNote("");
+                    }}>Stellung üben</button>
+                  )}
+                </div>
+              ))}
+              {practice && (
+                <PracticeBoard
+                  fen={practiceFen}
+                  selected={practicePick}
+                  note={practiceNote}
+                  onSquare={(square) => {
+                    if (practicePick && practicePick !== square) {
+                      const game = new Chess(practiceFen);
+                      try {
+                        const played = game.move({ from: practicePick, to: square, promotion: "q" });
+                        if (played?.san === practice.best) {
+                          setPracticeFen(game.fen());
+                          setPracticeNote("Richtig. Das war der bessere Zug.");
+                        } else {
+                          setPracticeNote(`Noch nicht. Gesucht war ${practice.best}.`);
+                        }
+                      } catch {
+                        setPracticeNote("Dieser Zug geht nicht.");
+                      }
+                      setPracticePick(null);
+                      return;
+                    }
+                    setPracticePick(square);
+                  }}
+                />
+              )}
             </div>
           )}
           {review.keyMoments.length > 0 && (

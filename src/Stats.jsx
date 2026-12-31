@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { loadStore } from "./storage.js";
 import { summarizeGames } from "./stats.js";
 
@@ -13,7 +14,34 @@ const REASON = {
 };
 
 export function Stats({ onNav }) {
-  const summary = summarizeGames(loadStore().games || []);
+  const games = loadStore().games || [];
+  const summary = summarizeGames(games);
+  const [reviewNote, setReviewNote] = useState("");
+
+  async function reviewLast() {
+    const last = games[0];
+    if (!last?.pgn) {
+      setReviewNote("Keine gespeicherte Partie.");
+      return;
+    }
+    setReviewNote("Die Engine prüft die letzte Partie.");
+    try {
+      const response = await fetch("/api/review", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pgn: last.pgn }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setReviewNote(data.error || "Prüfung fehlgeschlagen.");
+        return;
+      }
+      const weak = (data.moves || []).filter((move) => move.classification !== "gut").length;
+      setReviewNote(`Genauigkeit ${data.accuracy}. Schwache Züge: ${weak}.`);
+    } catch {
+      setReviewNote("Der Server ist nicht erreichbar.");
+    }
+  }
   return (
     <section className="stack">
       <h1>Statistik</h1>
@@ -41,6 +69,8 @@ export function Stats({ onNav }) {
           <p key={reason}>{REASON[reason] || reason} · {count}</p>
         ))}
       </div>
+      <button onClick={reviewLast}>Letzte Partie mit der Engine prüfen</button>
+      {reviewNote && <p className="banner">{reviewNote}</p>}
       <p className="muted">Die Schwächenkarte ist im freien Tarif sichtbar. Sie zählt Enden und erste Züge aus dem lokalen Archiv.</p>
       <button onClick={() => onNav("home")}>Start</button>
     </section>

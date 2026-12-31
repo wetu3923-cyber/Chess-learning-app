@@ -474,6 +474,20 @@ function Play({ t, settings, mode, botId, playerColor, timeId, customMinutes, cu
   return (
     <section className="stack play-screen">
       <div className="board" role="grid" aria-label="Schachbrett">
+        <svg className="arrows" viewBox="0 0 8 8" aria-hidden="true">
+          {arrows.map((arrow) => {
+            const point = (square) => {
+              const file = square.charCodeAt(0) - 97;
+              const rank = Number(square[1]) - 1;
+              const x = flipped ? 7 - file : file;
+              const y = flipped ? rank : 7 - rank;
+              return { x: x + 0.5, y: y + 0.5 };
+            };
+            const from = point(arrow.from);
+            const to = point(arrow.to);
+            return <line key={`${arrow.from}-${arrow.to}`} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="#f3e6d4" strokeWidth="0.18" />;
+          })}
+        </svg>
         {squares.map((square) => {
           const piece = game.get(square);
           const file = square.charCodeAt(0) - 97;

@@ -77,6 +77,8 @@ export function errorPlan(review) {
       step: index + 1,
       text: `Übe die Stellung vor ${moment.san}. Der bessere Zug war ${better}.`,
       san: moment.san,
+      fen: full.fen || moment.fen || "",
+      best: better,
     };
   });
 }

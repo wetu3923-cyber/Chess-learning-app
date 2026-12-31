@@ -92,8 +92,7 @@ function addSlide(state, moves, from, color, dirs) {
   }
 }
 
-export function legalMoves(state, square) {
-  const color = state.turn;
+function rawMoves(state, color) {
   if (!state.alive[color]) return [];
   const moves = [];
   const knight = [[1, 2], [1, -2], [-1, 2], [-1, -2], [2, 1], [2, -1], [-2, 1], [-2, -1]];
@@ -140,9 +139,41 @@ export function legalMoves(state, square) {
       }
     }
   }
-  const mapped = moves.map((move) => ({ ...move, san: `${move.from}${move.to}` }));
-  if (!square) return mapped;
-  return mapped.filter((move) => move.from === square);
+  return moves.map((move) => ({ ...move, san: `${move.from}${move.to}` }));
+}
+
+function applyRaw(state, move) {
+  const piece = state.pieces[move.from];
+  const captured = state.pieces[move.to];
+  delete state.pieces[move.from];
+  state.pieces[move.to] = piece;
+  if (captured?.type === "k") state.alive[captured.color] = false;
+  if (piece.type === "p") {
+    const { file, rank } = coords(move.to);
+    const promote =
+      (piece.color === "red" && rank === 13) ||
+      (piece.color === "yellow" && rank === 0) ||
+      (piece.color === "blue" && file === 13) ||
+      (piece.color === "green" && file === 0);
+    if (promote) state.pieces[move.to] = { type: "q", color: piece.color };
+  }
+}
+
+export function kingAttacked(state, color) {
+  const king = findKing(state.pieces, color);
+  if (!king) return false;
+  return PLAYERS.some((other) => other !== color && state.alive[other] && rawMoves(state, other).some((move) => move.to === king));
+}
+
+export function legalMoves(state, square) {
+  const color = state.turn;
+  const safe = rawMoves(state, color).filter((move) => {
+    const next = cloneFourPlayer(state);
+    applyRaw(next, move);
+    return !kingAttacked(next, color);
+  });
+  if (!square) return safe;
+  return safe.filter((move) => move.from === square);
 }
 
 function nextAlive(state, from) {
@@ -158,21 +189,15 @@ export function playMove(state, from, to) {
   const move = legalMoves(state, from).find((item) => item.to === to);
   if (!move) return null;
   const piece = state.pieces[from];
-  const captured = state.pieces[to];
-  delete state.pieces[from];
-  state.pieces[to] = piece;
-  if (captured?.type === "k") state.alive[captured.color] = false;
-  if (piece.type === "p") {
-    const { file, rank } = coords(to);
-    const promote =
-      (piece.color === "red" && rank === 13) ||
-      (piece.color === "yellow" && rank === 0) ||
-      (piece.color === "blue" && file === 13) ||
-      (piece.color === "green" && file === 0);
-    if (promote) state.pieces[to] = { type: "q", color: piece.color };
-  }
+  applyRaw(state, move);
   state.history.push(move.san);
   state.turn = nextAlive(state, piece.color);
+  let guard = 0;
+  while (guard < 4 && state.alive[state.turn] && legalMoves(state).length === 0) {
+    if (kingAttacked(state, state.turn)) state.alive[state.turn] = false;
+    state.turn = nextAlive(state, state.turn);
+    guard += 1;
+  }
   return move;
 }
 

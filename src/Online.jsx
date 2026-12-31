@@ -29,6 +29,23 @@ export function Online({ t, pieces, onNav }) {
   const [boardRows, setBoardRows] = useState([]);
 
   useEffect(() => {
+    const raw = localStorage.getItem("zugwerk-open-game");
+    if (!raw || !token) return;
+    localStorage.removeItem("zugwerk-open-game");
+    try {
+      const open = JSON.parse(raw);
+      api(`/api/game/${open.id}`).then((body) => {
+        if (body.game) {
+          setColor(open.color || "w");
+          setGame(body.game);
+        }
+      });
+    } catch {
+      setError("Die Event-Partie konnte nicht geöffnet werden.");
+    }
+  }, [token]);
+
+  useEffect(() => {
     if (!token) return undefined;
     api("/api/me", { token }).then((body) => {
       if (body.user) setMe(body);
