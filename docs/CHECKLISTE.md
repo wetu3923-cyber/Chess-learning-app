@@ -54,8 +54,8 @@ Stand: Abschluss der baubaren Punkte, 30.12.2026. Status nur: `geplant`, `konzep
 | --- | --- | --- | --- |
 | W01 | Glicko-2 je Zeitkontrolle | 2 | fertig |
 | W02 | Faires Matchmaking | 2 | teilweise |
-| W03 | Ranglisten | 2 | teilweise |
-| W04 | Wochenligen | 4 | teilweise |
+| W03 | Ranglisten | 2 | fertig |
+| W04 | Wochenligen | 4 | fertig |
 | W05 | Arena-Turniere | 4 | teilweise |
 | W06 | Schweizer Turniere | 4 | teilweise |
 | W07 | K.-o.-Turniere | 4 | teilweise |
@@ -150,8 +150,8 @@ Stand: Abschluss der baubaren Punkte, 30.12.2026. Status nur: `geplant`, `konzep
 
 | ID | Funktion | Phase | Status |
 | --- | --- | --- | --- |
-| P01 | Konzept | 0 | konzept |
-| P02 | Screens | 0 | konzept |
-| P03 | Architektur | 0 | konzept |
-| P04 | Datenmodell | 0 | konzept |
-| P05 | Kostenschätzung | 0 | konzept |
+| P01 | Konzept | 0 | fertig |
+| P02 | Screens | 0 | fertig |
+| P03 | Architektur | 0 | fertig |
+| P04 | Datenmodell | 0 | fertig |
+| P05 | Kostenschätzung | 0 | fertig |
