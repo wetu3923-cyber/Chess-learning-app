@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { Piece } from "./pieces.jsx";
-import { squareIsDark, squareName } from "./rules.js";
+import { needsPromotion, squareIsDark, squareName } from "./rules.js";
 import { errorPlan } from "./stats.js";
 import {
   ENGINE_NOTE,
@@ -11,6 +11,7 @@ import {
   coachForReview,
   evalBarPercent,
   evaluatePosition,
+  formatScore,
   reviewGame,
 } from "./analysis.js";
 
@@ -58,6 +59,21 @@ const COPY = {
     working: "The local engine is thinking.",
   },
 };
+
+function sanLine(fen, moves) {
+  const game = new Chess(fen);
+  const line = [];
+  for (const uci of moves || []) {
+    try {
+      const played = game.move({ from: String(uci).slice(0, 2), to: String(uci).slice(2, 4), promotion: String(uci)[4] });
+      if (!played) break;
+      line.push(played.san);
+    } catch {
+      break;
+    }
+  }
+  return line;
+}
 
 function PracticeBoard({ fen, selected, note, onSquare }) {
   const game = useMemo(() => new Chess(fen), [fen]);
@@ -112,6 +128,7 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
   const [practiceFen, setPracticeFen] = useState("");
   const [practicePick, setPracticePick] = useState(null);
   const [practiceNote, setPracticeNote] = useState("");
+  const [practicePromotion, setPracticePromotion] = useState(null);
   const t = COPY[locale];
   const note = engineNote || ENGINE_NOTE[locale];
   const percent = position ? evalBarPercent(position.score) : 50;
@@ -119,6 +136,23 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
     () => (review ? coachForReview(review, { locale, level }) : []),
     [review, locale, level],
   );
+
+  function playPractice(from, to, promotion) {
+    const game = new Chess(practiceFen);
+    try {
+      const played = game.move({ from, to, promotion });
+      if (played?.san === practice.best) {
+        setPracticeFen(game.fen());
+        setPracticeNote(locale === "en" ? "Correct. That was the better move." : "Richtig. Das war der bessere Zug.");
+      } else {
+        setPracticeNote(`${locale === "en" ? "Not yet. The move was" : "Noch nicht. Gesucht war"} ${practice.best}.`);
+      }
+    } catch {
+      setPracticeNote(locale === "en" ? "That move is not legal." : "Dieser Zug geht nicht.");
+    }
+    setPracticePick(null);
+    setPracticePromotion(null);
+  }
 
   async function runPosition() {
     setBusy(true);
@@ -131,10 +165,19 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
       });
       const data = await response.json();
       if (response.ok && data.best) {
-        const cp = data.score?.type === "mate" ? (data.score.value > 0 ? 10000 : -10000) : (data.score?.value || 0);
-        setPosition({ score: cp, label: data.score?.type === "mate" ? `Matt in ${Math.abs(data.score.value)}` : (cp / 100).toFixed(1) });
-        setLine(data.pv || [data.best]);
-        setCandidates([{ san: data.best }]);
+        const side = fen.trim().split(/\s+/)[1] === "b" ? -1 : 1;
+        const raw = data.score?.type === "mate" ? (data.score.value > 0 ? 10000 : -10000) : (data.score?.value || 0);
+        const cp = raw * side;
+        const mateForWhite = data.score?.type === "mate" ? data.score.value * side : 0;
+        const line = sanLine(fen.trim(), data.pv || [data.best]);
+        setPosition({
+          score: cp,
+          label: data.score?.type === "mate"
+            ? `${locale === "en" ? "Mate in" : "Matt in"} ${Math.abs(data.score.value)}${mateForWhite < 0 ? (locale === "en" ? " for Black" : " für Schwarz") : ""}`
+            : formatScore(cp),
+        });
+        setLine(line);
+        setCandidates([{ san: line[0] || data.best }]);
         setEngineNote(locale === "en" ? "Evaluation by Stockfish 19 on the server." : "Bewertung durch Stockfish 19 auf dem Server.");
         setNotice("");
         setBusy(false);
@@ -285,23 +328,23 @@ export function Analysis({ locale: localeProp = "de", level: levelProp = 0 }) {
                   onSquare={(square) => {
                     if (practicePick && practicePick !== square) {
                       const game = new Chess(practiceFen);
-                      try {
-                        const played = game.move({ from: practicePick, to: square, promotion: "q" });
-                        if (played?.san === practice.best) {
-                          setPracticeFen(game.fen());
-                          setPracticeNote("Richtig. Das war der bessere Zug.");
-                        } else {
-                          setPracticeNote(`Noch nicht. Gesucht war ${practice.best}.`);
-                        }
-                      } catch {
-                        setPracticeNote("Dieser Zug geht nicht.");
+                      if (needsPromotion(game, practicePick, square)) {
+                        setPracticePromotion({ from: practicePick, to: square });
+                        return;
                       }
-                      setPracticePick(null);
+                      playPractice(practicePick, square, "q");
                       return;
                     }
                     setPracticePick(square);
                   }}
                 />
+              )}
+              {practicePromotion && (
+                <div className="row">
+                  {["q", "r", "b", "n"].map((piece) => (
+                    <button key={piece} onClick={() => playPractice(practicePromotion.from, practicePromotion.to, piece)}>{piece.toUpperCase()}</button>
+                  ))}
+                </div>
               )}
             </div>
           )}

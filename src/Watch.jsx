@@ -1,19 +1,34 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { Piece } from "./pieces.jsx";
 import { squareIsDark, squareName } from "./rules.js";
 
-export function Watch({ pieces = "drawn", onNav }) {
+export function Watch({ pieces = "drawn", locale = "de", onNav }) {
+  const en = locale === "en";
   const [games, setGames] = useState([]);
   const [current, setCurrent] = useState(null);
+  const currentRef = useRef(null);
   const [error, setError] = useState("");
+  currentRef.current = current;
 
   async function refresh() {
     try {
       const response = await fetch("/api/live");
       const data = await response.json();
       setGames(data.games || []);
-      setCurrent((selected) => (data.games || []).find((game) => game.id === selected?.id) || selected);
+      const live = data.games || [];
+      setCurrent((selected) => {
+        const found = live.find((game) => game.id === selected?.id);
+        if (found) return found;
+        if (!selected) return null;
+        return { ...selected, status: "finished" };
+      });
+      const selectedId = currentRef.current?.id;
+      if (selectedId && !live.some((game) => game.id === selectedId)) {
+        const responseGame = await fetch(`/api/game/${selectedId}`);
+        const body = await responseGame.json();
+        if (body.game) setCurrent((selected) => (selected?.id === selectedId ? { ...selected, ...body.game } : selected));
+      }
       setError("");
     } catch {
       setError("Live-Partien konnten nicht geladen werden.");
@@ -34,12 +49,12 @@ export function Watch({ pieces = "drawn", onNav }) {
 
   return (
     <section className="stack">
-      <h1>Zuschauen</h1>
-      <p className="muted">Laufende Online-Partien. Die Ansicht aktualisiert sich.</p>
+      <h1>{en ? "Watch" : "Zuschauen"}</h1>
+      <p className="muted">{en ? "Live online games. The view updates itself." : "Laufende Online-Partien. Die Ansicht aktualisiert sich."}</p>
       {error && <p className="banner">{error}</p>}
-      {games.length === 0 && <p>Gerade läuft keine Online-Partie.</p>}
+      {games.length === 0 && <p>{en ? "No online game is running." : "Gerade läuft keine Online-Partie."}</p>}
       {games.map((game) => (
-        <button key={game.id} onClick={() => setCurrent(game)}>{game.white} gegen {game.black}</button>
+        <button key={game.id} onClick={() => setCurrent(game)}>{game.white} {en ? "vs" : "gegen"} {game.black}</button>
       ))}
       {board && current && (
         <p className="clocks"><span>{current.black} {Math.ceil(current.blackMs / 1000)}s</span><span>{current.white} {Math.ceil(current.whiteMs / 1000)}s</span></p>
@@ -58,7 +73,7 @@ export function Watch({ pieces = "drawn", onNav }) {
           })}
         </div>
       )}
-      <button onClick={() => onNav("home")}>Start</button>
+      <button onClick={() => onNav("home")}>{en ? "Home" : "Start"}</button>
     </section>
   );
 }

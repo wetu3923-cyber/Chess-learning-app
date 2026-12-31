@@ -15,7 +15,7 @@ async function api(path, { method = "GET", token, body } = {}) {
 }
 
 export function Community({ onNav, childProfile = false }) {
-  const token = localStorage.getItem("zugwerk-token") || "";
+  const [token, setToken] = useState(() => localStorage.getItem("zugwerk-token") || "");
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [friends, setFriends] = useState([]);
@@ -35,9 +35,16 @@ export function Community({ onNav, childProfile = false }) {
   }
 
   useEffect(() => {
+    const sync = () => setToken(localStorage.getItem("zugwerk-token") || "");
+    sync();
+    window.addEventListener("focus", sync);
+    return () => window.removeEventListener("focus", sync);
+  }, []);
+
+  useEffect(() => {
     if (childProfile) return;
     refresh().catch((error) => setNotice(error.message));
-  }, [childProfile]);
+  }, [childProfile, token]);
 
   if (childProfile) {
     return (

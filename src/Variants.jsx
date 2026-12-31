@@ -343,22 +343,28 @@ function PlayableBoard({ variant }) {
   );
 }
 
-export function Variants() {
+export function Variants({ locale = "de" }) {
+  const en = locale === "en";
   const [variant, setVariant] = useState("chess960");
+  const [picking, setPicking] = useState(true);
   const current = VARIANTS.find((item) => item.id === variant);
   return (
     <section className="stack">
-      <h1>Varianten</h1>
-      <div className="row">
-        {VARIANTS.map((item) => (
-          <button key={item.id} className={variant === item.id ? "primary" : ""} onClick={() => setVariant(item.id)}>
-            {item.label}
-          </button>
-        ))}
-      </div>
-      {current.playable ? <PlayableBoard key={variant} variant={variant} /> : null}
-      {variant === "bughouse" && <BughousePlay />}
-      {variant === "fourPlayer" && <FourPlay />}
+      <h1>{en ? "Variants" : "Varianten"}</h1>
+      {picking ? (
+        <div className="row">
+          {VARIANTS.map((item) => (
+            <button key={item.id} className={variant === item.id ? "primary" : ""} onClick={() => { setVariant(item.id); setPicking(false); }}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <button onClick={() => setPicking(true)}>{current.label} · {en ? "other variant" : "andere Variante"}</button>
+      )}
+      {!picking && current.playable ? <PlayableBoard key={variant} variant={variant} /> : null}
+      {!picking && variant === "bughouse" && <BughousePlay />}
+      {!picking && variant === "fourPlayer" && <FourPlay />}
     </section>
   );
 }

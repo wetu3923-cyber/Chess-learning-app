@@ -47,6 +47,8 @@ test("Server prüft Züge, führt die Uhr und wertet die Partie", async () => {
 
     const badYear = await api("/api/register", { method: "POST", body: { email: "jahr@example.test", password: "passwort1", name: "Jahr", birthYear: "abc" } });
     assert.equal(badYear.status, 400);
+    const takenName = await api("/api/register", { method: "POST", body: { email: "name2@example.test", password: "passwort1", name: "Weiss", birthYear: 1990 } });
+    assert.equal(takenName.status, 409);
     const seekAgain = await api("/api/seek", { method: "POST", token: white.body.token, body: { pool: "rapid" } });
     const seekAgain2 = await api("/api/seek", { method: "POST", token: white.body.token, body: { pool: "rapid" } });
     assert.equal(seekAgain.body.game.status, "waiting");

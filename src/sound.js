@@ -8,6 +8,7 @@ function audio() {
 export function playTone(kind, enabled) {
   if (!enabled) return;
   const ctx = audio();
+  if (ctx.state === "suspended") ctx.resume();
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   const now = ctx.currentTime;

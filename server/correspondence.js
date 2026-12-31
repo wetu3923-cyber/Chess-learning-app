@@ -283,6 +283,17 @@ export function createCorrespondence(db, options = {}) {
     return game;
   }
 
+  function requireGameOrToken(input = {}) {
+    if (input.gameId) return requireGame(input.gameId);
+    const token = input.token || input.inviteToken || input.guestToken;
+    if (!token) throw fail("Partie nicht gefunden.", "not_found");
+    const byInvite = loadByInvite(token);
+    if (byInvite) return byInvite;
+    const bySeat = db.prepare("SELECT * FROM correspondence_games WHERE white_token = ? OR black_token = ?").get(token, token);
+    if (!bySeat) throw fail("Partie nicht gefunden.", "not_found");
+    return bySeat;
+  }
+
   function createGame(input = {}) {
     const days = Number(input.daysPerMove) > 0 ? Number(input.daysPerMove) : DEFAULT_DAYS;
     const bank = Math.round(days * DAY_MS);
@@ -346,7 +357,7 @@ export function createCorrespondence(db, options = {}) {
   }
 
   function move(input = {}) {
-    const game = requireGame(input.gameId);
+    const game = requireGameOrToken(input);
     applyClock(game);
     if (game.status === "waiting") {
       const identity = identify(game, input);
@@ -375,7 +386,7 @@ export function createCorrespondence(db, options = {}) {
   }
 
   function setVacation(input = {}) {
-    const game = requireGame(input.gameId);
+    const game = requireGameOrToken(input);
     applyClock(game);
     const current = loadGame(game.id);
     const identity = identify(current, input);
@@ -393,7 +404,7 @@ export function createCorrespondence(db, options = {}) {
   }
 
   function setConditionals(input = {}) {
-    const game = requireGame(input.gameId);
+    const game = requireGameOrToken(input);
     const identity = identify(game, input);
     if (!identity?.seat) throw fail("Kein Zugang zu dieser Partie.", "forbidden");
     const lines = Array.isArray(input.lines) ? input.lines : [];

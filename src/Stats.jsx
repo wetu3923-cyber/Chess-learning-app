@@ -13,7 +13,8 @@ const REASON = {
   material: "Material",
 };
 
-export function Stats({ onNav }) {
+export function Stats({ locale = "de", onNav }) {
+  const en = locale === "en";
   const games = loadStore().games || [];
   const summary = summarizeGames(games);
   const [reviewNote, setReviewNote] = useState("");
@@ -52,10 +53,10 @@ export function Stats({ onNav }) {
   }
   return (
     <section className="stack">
-      <h1>Statistik</h1>
-      <p>Gespeicherte Partien: {summary.finished}</p>
+      <h1>{en ? "Stats" : "Statistik"}</h1>
+      <p>{en ? "Saved games" : "Gespeicherte Partien"}: {summary.finished}</p>
       <div className="card stack">
-        <strong>Häufige erste Züge</strong>
+        <strong>{en ? "Common first moves" : "Häufige erste Züge"}</strong>
         {summary.topOpenings.length === 0 && <p className="muted">Noch keine Partie im Archiv.</p>}
         {summary.topOpenings.map((item) => <p key={item.name}>{item.name} · {item.count}</p>)}
       </div>
@@ -77,10 +78,10 @@ export function Stats({ onNav }) {
           <p key={reason}>{REASON[reason] || reason} · {count}</p>
         ))}
       </div>
-      <button onClick={reviewArchive}>Archiv mit der Engine prüfen</button>
+      <button onClick={reviewArchive}>{en ? "Review archive with the engine" : "Archiv mit der Engine prüfen"}</button>
       {reviewNote && <p className="banner">{reviewNote}</p>}
       <p className="muted">Die Schwächenkarte ist im freien Tarif sichtbar. Sie zählt Enden und erste Züge aus dem lokalen Archiv.</p>
-      <button onClick={() => onNav("home")}>Start</button>
+      <button onClick={() => onNav("home")}>{en ? "Home" : "Start"}</button>
     </section>
   );
 }

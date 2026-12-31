@@ -27,7 +27,8 @@ function levelLabel(id) {
   return LEVELS.find((item) => Number(item.id) === Number(id))?.label || String(id);
 }
 
-export function Puzzles({ pieces = "drawn" }) {
+export function Puzzles({ pieces = "drawn", locale = "de" }) {
+  const en = locale === "en";
   const allPuzzles = useMemo(() => puzzleList(catalog), []);
   const [theme, setTheme] = useState("alle");
   const [level, setLevel] = useState("alle");
@@ -190,7 +191,7 @@ export function Puzzles({ pieces = "drawn" }) {
   return (
     <section className="stack">
       <h1>Puzzles</h1>
-      <p className="muted">Eigene Sammlung, {allPuzzles.length} Aufgaben.</p>
+      <p className="muted">{en ? `Own collection, ${allPuzzles.length} puzzles.` : `Eigene Sammlung, ${allPuzzles.length} Aufgaben.`}</p>
       <div className="card stack">
         <strong>{puzzle.id} · {themeLabel(puzzle.theme)} · {levelLabel(puzzle.level)}</strong>
         {mode === "duell" && <p>Duell: Person {duel.turn} ist dran. Stand {duel.one} : {duel.two}</p>}
@@ -219,7 +220,7 @@ export function Puzzles({ pieces = "drawn" }) {
                 session.last && (session.last.from === square || session.last.to === square) ? "last" : "",
               ].join(" ")}
               data-square={square}
-              aria-label={square}
+              aria-label={piece ? `${square}, ${piece.color === "w" ? "Weiß" : "Schwarz"} ${piece.type}` : square}
               onClick={() => onSquare(square)}
             >
               {piece && <Piece type={piece.type} color={piece.color} setName={pieces} />}
@@ -240,9 +241,9 @@ export function Puzzles({ pieces = "drawn" }) {
         </div>
       )}
       <div className="row">
-        <button className="primary" onClick={inspectSolution}>Lösung prüfen</button>
-        <button onClick={() => loadPuzzle(puzzle, mode)}>Neu starten</button>
-        <button onClick={goNext}>Nächste Aufgabe</button>
+        <button className="primary" onClick={inspectSolution}>{en ? "Check solution" : "Lösung prüfen"}</button>
+        <button onClick={() => loadPuzzle(puzzle, mode)}>{en ? "Restart" : "Neu starten"}</button>
+        <button onClick={goNext}>{en ? "Next puzzle" : "Nächste Aufgabe"}</button>
       </div>
       <div className="card stack">
         <strong>Thema</strong>
@@ -266,9 +267,9 @@ export function Puzzles({ pieces = "drawn" }) {
           ))}
         </div>
         <div className="row">
-          <button className={mode === "uebung" ? "primary" : ""} onClick={startPractice}>Übung</button>
-          <button className={mode === "tag" ? "primary" : ""} onClick={startDaily}>Tagespuzzle</button>
-          <button className={mode === "zeit" ? "primary" : ""} onClick={startTimed}>Zeitmodus</button>
+          <button className={mode === "uebung" ? "primary" : ""} onClick={startPractice}>{en ? "Practice" : "Übung"}</button>
+          <button className={mode === "tag" ? "primary" : ""} onClick={startDaily}>{en ? "Daily puzzle" : "Tagespuzzle"}</button>
+          <button className={mode === "zeit" ? "primary" : ""} onClick={startTimed}>{en ? "Timed" : "Zeitmodus"}</button>
           <button className={mode === "duell" ? "primary" : ""} onClick={() => {
             setMode("duell");
             setRunning(false);

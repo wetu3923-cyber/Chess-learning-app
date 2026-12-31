@@ -199,6 +199,11 @@ const server = createServer(async (req, res) => {
         json(res, 400, { error: "Bitte E-Mail, Name, Geburtsjahr und ein Passwort mit mindestens 8 Zeichen angeben." });
         return;
       }
+      const taken = db.prepare("SELECT id FROM users WHERE name = ? AND deleted_at IS NULL").get(name);
+      if (taken) {
+        json(res, 409, { error: "Dieser Name ist schon vergeben." });
+        return;
+      }
       const role = new Date().getFullYear() - birthYear < 16 ? "child" : "player";
       const userId = id();
       try {
@@ -397,7 +402,7 @@ const server = createServer(async (req, res) => {
         if (req.method === "GET" && url.pathname === "/api/correspondence/invite") {
           const token = url.searchParams.get("token");
           if (!token) return json(res, 401, { error: "Einladungstoken fehlt." });
-          json(res, 200, correspondence.inviteLink({ token, origin: "http://127.0.0.1:5173" }));
+          json(res, 200, correspondence.inviteLink({ token, origin: process.env.ZUGWERK_ORIGIN || "http://127.0.0.1:5173" }));
           return;
         }
       } catch (error) {
@@ -469,8 +474,13 @@ wss.on("connection", (socket, req) => {
     }
     if (message.type !== "move") return;
     const chess = new Chess();
-    for (const uci of current.moves.split(" ").filter(Boolean)) {
-      chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    try {
+      for (const uci of current.moves.split(" ").filter(Boolean)) {
+        chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      }
+    } catch {
+      socket.send(JSON.stringify({ type: "error", error: "Die Partie konnte nicht gelesen werden." }));
+      return;
     }
     const seat = current.white_id === user.id ? "w" : current.black_id === user.id ? "b" : null;
     if (!seat || chess.turn() !== seat) {

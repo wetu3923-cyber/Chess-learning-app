@@ -100,7 +100,7 @@ h1 { font-size: 2rem; letter-spacing: -0.03em; }
 }
 
 .board.wide {
-  width: 616px;
+  width: min(616px, calc(100dvh - 240px));
   max-width: none;
   grid-template-columns: repeat(14, 1fr);
   grid-template-rows: repeat(14, 1fr);

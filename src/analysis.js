@@ -112,7 +112,7 @@ function looksLikeFen(text) {
   return parts.length >= 2 && parts[0].includes("/") && /^[wb]$/.test(parts[1]);
 }
 
-function formatScore(score) {
+export function formatScore(score) {
   if (score >= MATE_SCORE - 500) return "Matt";
   if (score <= -MATE_SCORE + 500) return "-Matt";
   const pawns = score / 100;

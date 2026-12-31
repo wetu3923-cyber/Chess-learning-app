@@ -17,7 +17,7 @@ import {
   squareName,
 } from "./rules.js";
 import { playTone } from "./sound.js";
-import { loadStore, saveGame, saveStore } from "./storage.js";
+import { clearActiveGame, loadActiveGame, loadStore, saveActiveGame, saveGame, saveStore } from "./storage.js";
 import { Online } from "./Online.jsx";
 import { Analysis } from "./Analysis.jsx";
 import { Learn } from "./Learn.jsx";
@@ -64,16 +64,18 @@ function defaultSettings() {
 
 export function App() {
   const [settings, setSettings] = useState(defaultSettings);
+  const savedPlay = loadActiveGame();
   const [screen, setScreen] = useState(() => {
     if (new URLSearchParams(location.search).get("invite")) return "correspondence";
+    if (settings.onboarded && savedPlay?.pgn) return "play";
     return settings.onboarded ? "home" : "onboard";
   });
-  const [mode, setMode] = useState("bot");
-  const [botId, setBotId] = useState(BOTS[Math.min(settings.level * 4, BOTS.length - 1)].id);
-  const [playerColor, setPlayerColor] = useState("w");
-  const [timeId, setTimeId] = useState("none");
-  const [customMinutes, setCustomMinutes] = useState("15");
-  const [customIncrement, setCustomIncrement] = useState("10");
+  const [mode, setMode] = useState(savedPlay?.mode || "bot");
+  const [botId, setBotId] = useState(savedPlay?.botId || BOTS[Math.min(settings.level * 4, BOTS.length - 1)].id);
+  const [playerColor, setPlayerColor] = useState(savedPlay?.playerColor || "w");
+  const [timeId, setTimeId] = useState(savedPlay?.timeId || "none");
+  const [customMinutes, setCustomMinutes] = useState(savedPlay?.customMinutes || "15");
+  const [customIncrement, setCustomIncrement] = useState(savedPlay?.customIncrement || "10");
   const [online, setOnline] = useState(() => navigator.onLine);
   const [playKey, setPlayKey] = useState(0);
   const t = TEXT[settings.locale] || TEXT.de;
@@ -133,6 +135,7 @@ export function App() {
           online={online}
           childProfile={childProfile}
           onStart={() => {
+            clearActiveGame();
             setPlayKey((value) => value + 1);
             setScreen("play");
           }}
@@ -150,9 +153,13 @@ export function App() {
           timeId={timeId}
           customMinutes={customMinutes}
           customIncrement={customIncrement}
-          onHome={() => setScreen("home")}
+          onHome={() => {
+            clearActiveGame();
+            setScreen("home");
+          }}
           onNav={setScreen}
           onStyleTwin={(nextId) => {
+            clearActiveGame();
             setBotId(nextId);
             setPlayKey((value) => value + 1);
             setScreen("play");
@@ -161,7 +168,7 @@ export function App() {
       )}
       {screen === "archive" && <Archive t={t} onNav={setScreen} />}
       {screen === "settings" && <Settings t={t} settings={settings} updateSettings={updateSettings} onNav={setScreen} />}
-      {screen === "online" && <Online t={t} pieces={settings.pieces} onNav={setScreen} />}
+      {screen === "online" && <Online t={t} locale={settings.locale} pieces={settings.pieces} onNav={setScreen} />}
       {screen === "learn" && (
         <section className="stack">
           <Learn locale={settings.locale} pieces={settings.pieces} />
@@ -170,27 +177,27 @@ export function App() {
       )}
       {screen === "puzzles" && (
         <section className="stack">
-          <Puzzles pieces={settings.pieces} />
+          <Puzzles pieces={settings.pieces} locale={settings.locale} />
           <button onClick={() => setScreen("home")}>{t.home}</button>
         </section>
       )}
       {screen === "variants" && (
         <section className="stack">
-          <Variants />
+          <Variants locale={settings.locale} />
           <button onClick={() => setScreen("home")}>{t.home}</button>
         </section>
       )}
       {screen === "correspondence" && (
-        <Correspondence t={t} pieces={settings.pieces} onNav={setScreen} />
+        <Correspondence t={t} locale={settings.locale} pieces={settings.pieces} onNav={setScreen} />
       )}
-      {screen === "community" && <Community onNav={setScreen} childProfile={childProfile} />}
-      {screen === "watch" && <Watch pieces={settings.pieces} onNav={setScreen} />}
-      {screen === "news" && <News onNav={setScreen} />}
-      {screen === "stats" && <Stats onNav={setScreen} />}
-      {screen === "legal" && <Legal onNav={setScreen} />}
+      {screen === "community" && <Community onNav={setScreen} childProfile={childProfile} locale={settings.locale} />}
+      {screen === "watch" && <Watch pieces={settings.pieces} locale={settings.locale} onNav={setScreen} />}
+      {screen === "news" && <News locale={settings.locale} onNav={setScreen} />}
+      {screen === "stats" && <Stats locale={settings.locale} onNav={setScreen} />}
+      {screen === "legal" && <Legal locale={settings.locale} onNav={setScreen} />}
       {screen === "compete" && (
         <section className="stack">
-          <Compete />
+          <Compete locale={settings.locale} />
           <button onClick={() => setScreen("home")}>{t.home}</button>
         </section>
       )}
@@ -290,9 +297,17 @@ function Play({ t, settings, mode, botId, playerColor, timeId, customMinutes, cu
   const customMs = Math.max(1, Math.min(180, Number(customMinutes) || 15)) * 60000;
   const customInc = Math.max(0, Math.min(60, Number(customIncrement) || 0)) * 1000;
   const time = timeId === "custom" ? { id: "custom", label: "custom", ms: customMs, inc: customInc } : (TIMES.find((item) => item.id === timeId) || TIMES[0]);
+  const saved = loadActiveGame();
   const moveStarted = useRef(Date.now());
-  const moveTimes = useRef([]);
+  const moveTimes = useRef(saved?.moveTimes || []);
   const [game, setGame] = useState(() => {
+    if (saved?.pgn) {
+      try {
+        return importPgn(saved.pgn);
+      } catch {
+        // Eine beschädigte gespeicherte Partie startet neu.
+      }
+    }
     const next = createGame();
     const botName = botById(botId).name;
     next.header("White", mode === "bot" && playerColor === "b" ? botName : "Weiß");
@@ -301,7 +316,7 @@ function Play({ t, settings, mode, botId, playerColor, timeId, customMinutes, cu
   });
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState(null);
-  const [flipped, setFlipped] = useState(mode === "bot" && playerColor === "b");
+  const [flipped, setFlipped] = useState(saved?.flipped ?? (mode === "bot" && playerColor === "b"));
   const [markMode, setMarkMode] = useState(false);
   const [marks, setMarks] = useState([]);
   const [arrows, setArrows] = useState([]);
@@ -309,11 +324,11 @@ function Play({ t, settings, mode, botId, playerColor, timeId, customMinutes, cu
   const [promotion, setPromotion] = useState(null);
   const [premove, setPremove] = useState(null);
   const premoveRef = useRef(null);
-  const [result, setResult] = useState(null);
-  const [clocks, setClocks] = useState({ w: time.ms, b: time.ms });
-  const clocksRef = useRef({ w: time.ms, b: time.ms });
-  const clockHistory = useRef([]);
-  const endedRef = useRef(false);
+  const [result, setResult] = useState(saved?.result || null);
+  const [clocks, setClocks] = useState(saved?.clocks || { w: time.ms, b: time.ms });
+  const clocksRef = useRef(saved?.clocks || { w: time.ms, b: time.ms });
+  const clockHistory = useRef(saved?.clockHistory || []);
+  const endedRef = useRef(Boolean(saved?.result));
   const [importText, setImportText] = useState("");
   const [notice, setNotice] = useState("");
   const [fps, setFps] = useState(0);
@@ -425,6 +440,23 @@ function Play({ t, settings, mode, botId, playerColor, timeId, customMinutes, cu
     handle = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(handle);
   }, []);
+
+  useEffect(() => {
+    saveActiveGame({
+      pgn: exportPgn(game),
+      mode,
+      botId,
+      playerColor,
+      timeId,
+      customMinutes,
+      customIncrement,
+      clocks: clocksRef.current,
+      clockHistory: clockHistory.current,
+      result,
+      flipped,
+      moveTimes: moveTimes.current,
+    });
+  }, [version, result, flipped, clocks, game, mode, botId, playerColor, timeId, customMinutes, customIncrement]);
 
   useEffect(() => {
     if (!time.ms || result || status.over || promotion || pending) return undefined;

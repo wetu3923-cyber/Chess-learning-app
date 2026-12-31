@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { LESSONS, checkLessonMove, lessonText } from "./lessons.js";
 import { Piece } from "./pieces.jsx";
+import { chooseMove } from "./bots.js";
 import { squareIsDark, squareName } from "./rules.js";
 import { planMatches } from "./stats.js";
 import {
@@ -83,6 +84,7 @@ function levelLabel(level, t) {
 
 function MiniBoard({ fen, pieces, selected, onSquare, hidePieces, flipped }) {
   const game = useMemo(() => new Chess(fen), [fen]);
+  const targets = selected ? game.moves({ square: selected, verbose: true }).map((move) => move.to) : [];
   const squares = useMemo(() => {
     const list = [];
     for (let rank = 0; rank < 8; rank += 1) {
@@ -101,9 +103,9 @@ function MiniBoard({ fen, pieces, selected, onSquare, hidePieces, flipped }) {
         return (
           <button
             key={square}
-            className={["square", dark ? "dark" : "light", selected === square ? "selected" : ""].join(" ")}
+            className={["square", dark ? "dark" : "light", selected === square ? "selected" : "", targets.includes(square) ? "target" : ""].join(" ")}
             data-square={square}
-            aria-label={square}
+            aria-label={piece ? `${square}, ${piece.color === "w" ? "Weiß" : "Schwarz"} ${piece.type}` : square}
             onClick={() => onSquare(square)}
           >
             {piece && <Piece type={piece.type} color={piece.color} setName={pieces} />}
@@ -318,7 +320,7 @@ function EndgamePane({ t, locale, pieces }) {
       if (nextFen) {
         const after = new Chess(nextFen);
         if (!after.isGameOver() && after.turn() === "b") {
-          const reply = after.moves()[0];
+          const reply = chooseMove(after.fen(), "helena", () => 1);
           if (reply) after.move(reply);
         }
         setFen(after.fen());

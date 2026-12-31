@@ -39,7 +39,13 @@ function parseUci(uci) {
 function chessFrom(game) {
   const chess = new Chess();
   for (const uci of String(game.moves || "").split(" ").filter(Boolean)) {
-    chess.move(parseUci(uci));
+    const parsed = parseUci(uci);
+    if (!parsed) break;
+    try {
+      chess.move(parsed);
+    } catch {
+      break;
+    }
   }
   return chess;
 }
@@ -266,20 +272,47 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
     setSelected(square);
   }
 
-  function toggleVacation() {
+  async function toggleVacation() {
     if (!game) return;
+    const on = !vacationOn;
+    if (game.server) {
+      const token = localStorage.getItem("zugwerk-token");
+      const response = await fetch("/api/correspondence/vacation", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ gameId: game.id, token: game.guestToken, on }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Urlaub konnte nicht gesetzt werden.");
+        return;
+      }
+    }
     updateGame((current) => {
-      if (seat === "w") current.whiteVacation = !current.whiteVacation;
-      else current.blackVacation = !current.blackVacation;
+      if (seat === "w") current.whiteVacation = on;
+      else current.blackVacation = on;
     });
     setNotice("Urlaub gilt nur für diese Partie.");
   }
 
-  function addLine() {
+  async function addLine() {
     const nextLines = [...lines, { expect: uciOf(expect), reply: uciOf(reply) }];
     if (!parseUci(nextLines[nextLines.length - 1].expect) || !parseUci(nextLines[nextLines.length - 1].reply)) {
       setError("Linie als UCI angeben, zum Beispiel e2e4.");
       return;
+    }
+    if (game?.server) {
+      const token = localStorage.getItem("zugwerk-token");
+      const response = await fetch("/api/correspondence/conditionals", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ gameId: game.id, token: game.guestToken, lines: nextLines }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Linie konnte nicht gespeichert werden.");
+        return;
+      }
     }
     setLines(nextLines);
     updateGame((current) => {
