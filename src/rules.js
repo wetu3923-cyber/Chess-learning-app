@@ -93,3 +93,9 @@ export function squareName(fileIndex, rankIndex, flipped) {
   const rank = flipped ? rankIndex : 7 - rankIndex;
   return `${"abcdefgh"[file]}${rank + 1}`;
 }
+
+export function squareIsDark(square) {
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]);
+  return (file + rank) % 2 === 1;
+}

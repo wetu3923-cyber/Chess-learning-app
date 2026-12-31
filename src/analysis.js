@@ -4,8 +4,8 @@ import { chooseMove } from "./bots.js";
 export const ANALYSIS_BOT = "helena";
 export const MATE_SCORE = 100000;
 export const ENGINE_NOTE = {
-  de: "Bewertung durch die lokale Engine in Zugwerk, nicht durch Stockfish.",
-  en: "Evaluation by the local engine in Zugwerk, not by Stockfish.",
+  de: "Wenn der Server antwortet, bewertet Stockfish 19. Sonst rechnet die lokale Engine.",
+  en: "If the server answers, Stockfish 19 evaluates. Otherwise the local engine calculates.",
 };
 
 const VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
@@ -112,7 +112,7 @@ function looksLikeFen(text) {
   return parts.length >= 2 && parts[0].includes("/") && /^[wb]$/.test(parts[1]);
 }
 
-function formatScore(score) {
+export function formatScore(score) {
   if (score >= MATE_SCORE - 500) return "Matt";
   if (score <= -MATE_SCORE + 500) return "-Matt";
   const pawns = score / 100;

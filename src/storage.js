@@ -20,3 +20,15 @@ export function saveGame(record) {
   saveStore({ games });
   return games;
 }
+
+export function loadActiveGame() {
+  return loadStore().activeGame || null;
+}
+
+export function saveActiveGame(record) {
+  saveStore({ activeGame: record });
+}
+
+export function clearActiveGame() {
+  saveStore({ activeGame: null });
+}

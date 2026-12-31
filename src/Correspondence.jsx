@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { Piece } from "./pieces.jsx";
-import { legalMoves, squareName } from "./rules.js";
+import { legalMoves, needsPromotion, squareIsDark, squareName } from "./rules.js";
 
 const STORE_KEY = "zugwerk-correspondence";
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -39,7 +39,13 @@ function parseUci(uci) {
 function chessFrom(game) {
   const chess = new Chess();
   for (const uci of String(game.moves || "").split(" ").filter(Boolean)) {
-    chess.move(parseUci(uci));
+    const parsed = parseUci(uci);
+    if (!parsed) break;
+    try {
+      chess.move(parsed);
+    } catch {
+      break;
+    }
   }
   return chess;
 }
@@ -96,6 +102,7 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [serverInvite, setServerInvite] = useState("");
+  const [promotion, setPromotion] = useState(null);
 
   const game = gameId ? store.games[gameId] : null;
   const board = game ? new Chess(game.fen) : null;
@@ -200,6 +207,52 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
     persist(next);
   }
 
+  async function playCorrespondenceMove(from, to, promo = "q") {
+    const chess = chessFrom(game);
+    let played;
+    try {
+      played = chess.move({ from, to, promotion: promo });
+    } catch {
+      played = null;
+    }
+    setSelected(null);
+    setPromotion(null);
+    if (!played) {
+      setError("Illegaler Zug.");
+      return;
+    }
+    if (game.server) {
+      const token = localStorage.getItem("zugwerk-token");
+      const response = await fetch("/api/correspondence/move", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ gameId: game.id, token: game.guestToken, from, to, promotion: promo }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Zug abgelehnt.");
+        return;
+      }
+      updateGame((current) => {
+        current.fen = data.game.fen;
+        current.pgn = data.game.pgn || "";
+        current.moves = data.game.moves || "";
+        current.status = data.game.status;
+        current.result = data.game.result;
+      });
+      setError("");
+      return;
+    }
+    updateGame((current) => {
+      current.fen = chess.fen();
+      current.pgn = chess.pgn();
+      current.moves = `${current.moves} ${played.from}${played.to}${played.promotion || ""}`.trim();
+      finishIfOver(current, chess, played.color);
+      applyConditionals(current);
+    });
+    setError("");
+  }
+
   async function clickSquare(square) {
     if (!game || game.status !== "active" || !board) return;
     if (board.turn() !== seat) return;
@@ -209,66 +262,57 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
     }
     if (selected && selected !== square) {
       const chess = chessFrom(game);
-      let played;
-      try {
-        played = chess.move({ from: selected, to: square, promotion: "q" });
-      } catch {
-        played = null;
-      }
-      setSelected(null);
-      if (!played) {
-        setError("Illegaler Zug.");
+      if (needsPromotion(chess, selected, square)) {
+        setPromotion({ from: selected, to: square });
         return;
       }
-      if (game.server) {
-        const token = localStorage.getItem("zugwerk-token");
-        const response = await fetch("/api/correspondence/move", {
-          method: "POST",
-          headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ gameId: game.id, token: game.guestToken, from: selected, to: square, promotion: "q" }),
-        });
-        const data = await response.json();
-        if (!response.ok) {
-          setError(data.error || "Zug abgelehnt.");
-          return;
-        }
-        updateGame((current) => {
-          current.fen = data.game.fen;
-          current.pgn = data.game.pgn || "";
-          current.moves = data.game.moves || "";
-          current.status = data.game.status;
-          current.result = data.game.result;
-        });
-        setError("");
-        return;
-      }
-      updateGame((current) => {
-        current.fen = chess.fen();
-        current.pgn = chess.pgn();
-        current.moves = `${current.moves} ${played.from}${played.to}${played.promotion || ""}`.trim();
-        finishIfOver(current, chess, played.color);
-        applyConditionals(current);
-      });
-      setError("");
+      await playCorrespondenceMove(selected, square, "q");
       return;
     }
     setSelected(square);
   }
 
-  function toggleVacation() {
+  async function toggleVacation() {
     if (!game) return;
+    const on = !vacationOn;
+    if (game.server) {
+      const token = localStorage.getItem("zugwerk-token");
+      const response = await fetch("/api/correspondence/vacation", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ gameId: game.id, token: game.guestToken, on }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Urlaub konnte nicht gesetzt werden.");
+        return;
+      }
+    }
     updateGame((current) => {
-      if (seat === "w") current.whiteVacation = !current.whiteVacation;
-      else current.blackVacation = !current.blackVacation;
+      if (seat === "w") current.whiteVacation = on;
+      else current.blackVacation = on;
     });
     setNotice("Urlaub gilt nur für diese Partie.");
   }
 
-  function addLine() {
+  async function addLine() {
     const nextLines = [...lines, { expect: uciOf(expect), reply: uciOf(reply) }];
     if (!parseUci(nextLines[nextLines.length - 1].expect) || !parseUci(nextLines[nextLines.length - 1].reply)) {
       setError("Linie als UCI angeben, zum Beispiel e2e4.");
       return;
+    }
+    if (game?.server) {
+      const token = localStorage.getItem("zugwerk-token");
+      const response = await fetch("/api/correspondence/conditionals", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ gameId: game.id, token: game.guestToken, lines: nextLines }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Linie konnte nicht gespeichert werden.");
+        return;
+      }
     }
     setLines(nextLines);
     updateGame((current) => {
@@ -303,7 +347,7 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
               });
               const data = await response.json();
               if (!response.ok) throw new Error(data.error || "Serverpartie fehlgeschlagen");
-              const invite = await fetch(`/api/correspondence/invite?gameId=${data.game.id}`).then((item) => item.json());
+              const invite = await fetch(`/api/correspondence/invite?token=${encodeURIComponent(data.inviteToken)}`).then((item) => item.json());
               setServerInvite(invite.url || data.inviteToken);
               const next = loadStore();
               next.games[data.game.id] = {
@@ -346,7 +390,7 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
                 <button
                   key={square}
                   data-square={square}
-                  className={`square ${(file + rank) % 2 === 0 ? "dark" : "light"} ${selected === square ? "selected" : ""} ${targets.includes(square) ? "target" : ""}`}
+                  className={`square ${squareIsDark(square) ? "dark" : "light"} ${selected === square ? "selected" : ""} ${targets.includes(square) ? "target" : ""}`}
                   aria-label={square}
                   onClick={() => clickSquare(square)}
                 >
@@ -355,10 +399,20 @@ export function Correspondence({ t, pieces = "drawn", onNav }) {
               );
             })}
           </div>
+          {promotion && (
+            <div className="card stack">
+              <strong>Umwandeln</strong>
+              <div className="row">
+                {["q", "r", "b", "n"].map((piece) => (
+                  <button key={piece} onClick={() => playCorrespondenceMove(promotion.from, promotion.to, piece)}>{piece.toUpperCase()}</button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="card stack">
             <strong>Urlaub für diese Partie</strong>
             <button className={vacationOn ? "primary" : ""} onClick={toggleVacation}>
-              {vacationOn ? "Urlaub beenden" : "Urlaub für diese Partie"}
+              {vacationOn ? "Urlaub beenden" : "Urlaub einschalten"}
             </button>
             <p className="muted">Weiß {game.whiteVacation ? "im Urlaub" : "aktiv"} · Schwarz {game.blackVacation ? "im Urlaub" : "aktiv"}</p>
           </div>

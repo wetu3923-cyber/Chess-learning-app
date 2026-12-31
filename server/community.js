@@ -55,7 +55,13 @@ export function createCommunity(db) {
   db.exec(SCHEMA);
 
   function userByName(name) {
-    return db.prepare("SELECT id, name, role FROM users WHERE name = ? AND deleted_at IS NULL").get(name);
+    const rows = db.prepare("SELECT id, name, role FROM users WHERE name = ? AND deleted_at IS NULL").all(name);
+    if (rows.length > 1) {
+      const error = new Error("Dieser Name ist nicht eindeutig.");
+      error.status = 409;
+      throw error;
+    }
+    return rows[0] || null;
   }
 
   function requireAdult(user) {

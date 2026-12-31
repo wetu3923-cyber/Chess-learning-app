@@ -140,7 +140,8 @@ export function Compete({ ranking: rankingProp, league: leagueProp, tournaments:
           ))}
           <p className="muted">Punkte aus beendeten Online-Partien der letzten sieben Tage. Sieg zählt 2, Remis zählt 1. Der Erste einer unteren Gruppe steigt auf, der Letzte einer oberen Gruppe steigt ab.</p>
           {live && <button onClick={async () => {
-            const response = await fetch("/api/league/close", { method: "POST" });
+            const token = localStorage.getItem("zugwerk-token");
+            const response = await fetch("/api/league/close", { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {} });
             const data = await response.json();
             setLeague({
               name: data.name || "Wochenliga",

@@ -8,9 +8,18 @@ export function stockfishPath() {
   return existsSync(path) ? path : null;
 }
 
+export function safeFen(fen) {
+  const text = String(fen || "").trim();
+  if (!text || text.length > 120 || /[\r\n]/.test(text)) return null;
+  if (!/^[prnbqkPRNBQK1-8/]+ [wb] (-|[KQkq]+) (-|[a-h][36]) \d+ \d+$/.test(text)) return null;
+  return text;
+}
+
 export function analyseFen(fen, depth = 12) {
   const path = stockfishPath();
   if (!path) return Promise.reject(new Error("Stockfish ist nicht installiert."));
+  const safe = safeFen(fen);
+  if (!safe) return Promise.reject(new Error("Diese Stellung konnte ich nicht lesen."));
   return new Promise((resolve, reject) => {
     const engine = spawn(path, [], { stdio: ["pipe", "pipe", "pipe"] });
     let buffer = "";
@@ -44,7 +53,7 @@ export function analyseFen(fen, depth = 12) {
       reject(error);
     });
     engine.stdin.write("uci\nisready\n");
-    engine.stdin.write(`position fen ${fen}\n`);
+    engine.stdin.write(`position fen ${safe}\n`);
     engine.stdin.write(`go depth ${depth}\n`);
   });
 }

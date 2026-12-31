@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { LESSONS, checkLessonMove, lessonText } from "./lessons.js";
 import { Piece } from "./pieces.jsx";
-import { squareName } from "./rules.js";
+import { chooseMove } from "./bots.js";
+import { squareIsDark, squareName } from "./rules.js";
 import { planMatches } from "./stats.js";
 import {
   ENDGAMES,
@@ -83,6 +84,7 @@ function levelLabel(level, t) {
 
 function MiniBoard({ fen, pieces, selected, onSquare, hidePieces, flipped }) {
   const game = useMemo(() => new Chess(fen), [fen]);
+  const targets = selected ? game.moves({ square: selected, verbose: true }).map((move) => move.to) : [];
   const squares = useMemo(() => {
     const list = [];
     for (let rank = 0; rank < 8; rank += 1) {
@@ -97,13 +99,13 @@ function MiniBoard({ fen, pieces, selected, onSquare, hidePieces, flipped }) {
         const piece = hidePieces ? null : game.get(square);
         const file = square.charCodeAt(0) - 97;
         const rank = Number(square[1]);
-        const dark = (file + rank) % 2 === 0;
+        const dark = squareIsDark(square);
         return (
           <button
             key={square}
-            className={["square", dark ? "dark" : "light", selected === square ? "selected" : ""].join(" ")}
+            className={["square", dark ? "dark" : "light", selected === square ? "selected" : "", targets.includes(square) ? "target" : ""].join(" ")}
             data-square={square}
-            aria-label={square}
+            aria-label={piece ? `${square}, ${piece.color === "w" ? "Weiß" : "Schwarz"} ${piece.type}` : square}
             onClick={() => onSquare(square)}
           >
             {piece && <Piece type={piece.type} color={piece.color} setName={pieces} />}
@@ -213,9 +215,9 @@ function LessonPane({ t, locale, pieces }) {
           <textarea value={plan} onChange={(event) => setPlan(event.target.value)} aria-label={locale === "en" ? "Your plan" : "Dein Plan"} />
         </label>
       </div>
-      <MiniBoard fen={fen} pieces={pieces} selected={selected} onSquare={onSquare} />
       {planNote && <p className="muted">{planNote}</p>}
       {notice && <div className="banner">{notice}</div>}
+      <MiniBoard fen={fen} pieces={pieces} selected={selected} onSquare={onSquare} />
       <div className="row">
         <button onClick={() => load(index)}>{t.reset}</button>
         <button className="primary" onClick={() => load((index + 1) % LESSONS.length)}>{t.next}</button>
@@ -243,8 +245,8 @@ function CoordPane({ t, pieces }) {
         <p className="muted">{t.named}</p>
         <strong>{target}</strong>
       </div>
-      <MiniBoard fen={emptyFen} pieces={pieces} onSquare={onSquare} hidePieces />
       {notice && <div className="banner">{notice}</div>}
+      <MiniBoard fen={emptyFen} pieces={pieces} onSquare={onSquare} hidePieces />
       <button className="primary" onClick={() => { setTarget(pickCoordinate()); setNotice(""); }}>{t.next}</button>
     </div>
   );
@@ -318,7 +320,7 @@ function EndgamePane({ t, locale, pieces }) {
       if (nextFen) {
         const after = new Chess(nextFen);
         if (!after.isGameOver() && after.turn() === "b") {
-          const reply = after.moves()[0];
+          const reply = chooseMove(after.fen(), "helena", () => 1);
           if (reply) after.move(reply);
         }
         setFen(after.fen());

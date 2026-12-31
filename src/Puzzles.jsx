@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import catalog from "../data/puzzles.json";
 import { Piece } from "./pieces.jsx";
-import { squareName } from "./rules.js";
+import { squareIsDark, squareName } from "./rules.js";
 import {
   LEVELS,
   THEMES,
@@ -27,7 +27,8 @@ function levelLabel(id) {
   return LEVELS.find((item) => Number(item.id) === Number(id))?.label || String(id);
 }
 
-export function Puzzles({ pieces = "drawn" }) {
+export function Puzzles({ pieces = "drawn", locale = "de" }) {
+  const en = locale === "en";
   const allPuzzles = useMemo(() => puzzleList(catalog), []);
   const [theme, setTheme] = useState("alle");
   const [level, setLevel] = useState("alle");
@@ -87,6 +88,11 @@ export function Puzzles({ pieces = "drawn" }) {
     setRunning(true);
     loadPuzzle(filtered[0] || allPuzzles[0], "zeit");
   }
+
+  useEffect(() => {
+    if (mode === "tag") return;
+    loadPuzzle(filtered[0] || allPuzzles[0], mode);
+  }, [theme, level]);
 
   useEffect(() => {
     if (mode !== "zeit" || !running) return undefined;
@@ -185,7 +191,60 @@ export function Puzzles({ pieces = "drawn" }) {
   return (
     <section className="stack">
       <h1>Puzzles</h1>
-      <p className="muted">Eigene Sammlung, {allPuzzles.length} Aufgaben.</p>
+      <p className="muted">{en ? `Own collection, ${allPuzzles.length} puzzles.` : `Eigene Sammlung, ${allPuzzles.length} Aufgaben.`}</p>
+      <div className="card stack">
+        <strong>{puzzle.id} · {themeLabel(puzzle.theme)} · {levelLabel(puzzle.level)}</strong>
+        {mode === "duell" && <p>Duell: Person {duel.turn} ist dran. Stand {duel.one} : {duel.two}</p>}
+        {mode === "zeit" && (
+          <p className="clocks">
+            <span>{seconds}s</span>
+            <span>Punkte {score}</span>
+            <span>Serie {streak}</span>
+          </p>
+        )}
+        {mode === "tag" && <p className="muted">Für {dateKey()} bleibt dieses Puzzle gleich.</p>}
+      </div>
+      {notice && <div className="banner">{notice}</div>}
+      <div className="board" role="grid" aria-label="Puzzlebrett">
+        {squares.map((square) => {
+          const piece = game.get(square);
+          const dark = squareIsDark(square);
+          return (
+            <button
+              key={square}
+              className={[
+                "square",
+                dark ? "dark" : "light",
+                selected === square ? "selected" : "",
+                targets.includes(square) ? "target" : "",
+                session.last && (session.last.from === square || session.last.to === square) ? "last" : "",
+              ].join(" ")}
+              data-square={square}
+              aria-label={piece ? `${square}, ${piece.color === "w" ? "Weiß" : "Schwarz"} ${piece.type}` : square}
+              onClick={() => onSquare(square)}
+            >
+              {piece && <Piece type={piece.type} color={piece.color} setName={pieces} />}
+            </button>
+          );
+        })}
+      </div>
+      {promotion && (
+        <div className="card stack">
+          <strong>Umwandeln</strong>
+          <div className="row">
+            {["q", "r", "b", "n"].map((piece) => (
+              <button key={piece} onClick={() => playUci(toUci(promotion.from, promotion.to, piece))}>
+                {piece.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="row">
+        <button className="primary" onClick={inspectSolution}>{en ? "Check solution" : "Lösung prüfen"}</button>
+        <button onClick={() => loadPuzzle(puzzle, mode)}>{en ? "Restart" : "Neu starten"}</button>
+        <button onClick={goNext}>{en ? "Next puzzle" : "Nächste Aufgabe"}</button>
+      </div>
       <div className="card stack">
         <strong>Thema</strong>
         <div className="row">
@@ -208,9 +267,9 @@ export function Puzzles({ pieces = "drawn" }) {
           ))}
         </div>
         <div className="row">
-          <button className={mode === "uebung" ? "primary" : ""} onClick={startPractice}>Übung</button>
-          <button className={mode === "tag" ? "primary" : ""} onClick={startDaily}>Tagespuzzle</button>
-          <button className={mode === "zeit" ? "primary" : ""} onClick={startTimed}>Zeitmodus</button>
+          <button className={mode === "uebung" ? "primary" : ""} onClick={startPractice}>{en ? "Practice" : "Übung"}</button>
+          <button className={mode === "tag" ? "primary" : ""} onClick={startDaily}>{en ? "Daily puzzle" : "Tagespuzzle"}</button>
+          <button className={mode === "zeit" ? "primary" : ""} onClick={startTimed}>{en ? "Timed" : "Zeitmodus"}</button>
           <button className={mode === "duell" ? "primary" : ""} onClick={() => {
             setMode("duell");
             setRunning(false);
@@ -218,61 +277,6 @@ export function Puzzles({ pieces = "drawn" }) {
             loadPuzzle(filtered[0] || allPuzzles[0], "duell");
           }}>Duell</button>
         </div>
-      </div>
-      <div className="card stack">
-        <strong>{puzzle.id} · {themeLabel(puzzle.theme)} · {levelLabel(puzzle.level)}</strong>
-        {mode === "duell" && <p>Duell: Person {duel.turn} ist dran. Stand {duel.one} : {duel.two}</p>}
-        {mode === "zeit" && (
-          <p className="clocks">
-            <span>{seconds}s</span>
-            <span>Punkte {score}</span>
-            <span>Serie {streak}</span>
-          </p>
-        )}
-        {mode === "tag" && <p className="muted">Für {dateKey()} bleibt dieses Puzzle gleich.</p>}
-      </div>
-      <div className="board" role="grid" aria-label="Puzzlebrett">
-        {squares.map((square) => {
-          const piece = game.get(square);
-          const file = square.charCodeAt(0) - 97;
-          const rank = Number(square[1]);
-          const dark = (file + rank) % 2 === 0;
-          return (
-            <button
-              key={square}
-              className={[
-                "square",
-                dark ? "dark" : "light",
-                selected === square ? "selected" : "",
-                targets.includes(square) ? "target" : "",
-                session.last && (session.last.from === square || session.last.to === square) ? "last" : "",
-              ].join(" ")}
-              data-square={square}
-              aria-label={square}
-              onClick={() => onSquare(square)}
-            >
-              {piece && <Piece type={piece.type} color={piece.color} setName={pieces} />}
-            </button>
-          );
-        })}
-      </div>
-      {notice && <div className="banner">{notice}</div>}
-      {promotion && (
-        <div className="card stack">
-          <strong>Umwandeln</strong>
-          <div className="row">
-            {["q", "r", "b", "n"].map((piece) => (
-              <button key={piece} onClick={() => playUci(toUci(promotion.from, promotion.to, piece))}>
-                {piece.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="row">
-        <button className="primary" onClick={inspectSolution}>Lösung prüfen</button>
-        <button onClick={() => loadPuzzle(puzzle, mode)}>Neu starten</button>
-        <button onClick={goNext}>Nächste Aufgabe</button>
       </div>
     </section>
   );
