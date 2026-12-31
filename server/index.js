@@ -8,6 +8,7 @@ import { createCorrespondence } from "./correspondence.js";
 import { createCommunity } from "./community.js";
 import { analyseFen, stockfishPath } from "./stockfish.js";
 import { reviewPgn } from "./review.js";
+import { createEvents } from "./events.js";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const PORT = Number(process.env.PORT || 8787);
@@ -25,6 +26,7 @@ const EVENTS = [
   { id: "swiss-samstag", name: "Samstag Schweizer", kind: "Schweizer" },
   { id: "ko-sonntag", name: "Sonntag K.-o.", kind: "K.-o." },
 ];
+const eventsApi = createEvents(db, { events: EVENTS, newId: id, startFen: START });
 const sockets = new Map();
 
 function id() {
@@ -125,6 +127,7 @@ function finishRatings(game) {
     .run(nextWhite.rating, nextWhite.deviation, nextWhite.volatility, game.white_id, game.pool);
   db.prepare("UPDATE ratings SET rating = ?, deviation = ?, volatility = ?, games = games + 1 WHERE user_id = ? AND pool = ?")
     .run(nextBlack.rating, nextBlack.deviation, nextBlack.volatility, game.black_id, game.pool);
+  eventsApi.advance(game);
 }
 
 function broadcast(game) {
@@ -283,10 +286,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "GET" && url.pathname === "/api/events") {
       json(res, 200, {
-        events: EVENTS.map((event) => ({
-          ...event,
-          players: db.prepare("SELECT COUNT(*) AS n FROM event_signups WHERE event_id = ?").get(event.id).n,
-        })),
+        events: EVENTS.map((event) => eventsApi.publicEvent(event)),
       });
       return;
     }
@@ -294,28 +294,19 @@ const server = createServer(async (req, res) => {
       if (!user) return json(res, 401, { error: "Nicht angemeldet." });
       const body = await readBody(req);
       if (!EVENTS.some((event) => event.id === body.id)) return json(res, 404, { error: "Event nicht gefunden." });
-      db.prepare("INSERT OR IGNORE INTO event_signups (event_id, user_id, created_at) VALUES (?, ?, ?)").run(body.id, user.id, new Date().toISOString());
-      const pool = `event-${body.id}`;
-      let game = db.prepare("SELECT * FROM games WHERE pool = ? AND status IN ('waiting', 'active') AND (white_id = ? OR black_id = ?)").get(pool, user.id, user.id);
-      if (!game) {
-        const waiting = db.prepare("SELECT * FROM games WHERE pool = ? AND status = 'waiting' AND white_id != ?").get(pool, user.id);
-        if (waiting) {
-          db.prepare("UPDATE games SET black_id = ?, status = 'active', turn_started_at = ? WHERE id = ?").run(user.id, Date.now(), waiting.id);
-          game = loadGame(waiting.id);
-          broadcast(game);
-        } else {
-          const paired = db.prepare("SELECT id FROM games WHERE pool = ? AND status = 'active'").get(pool);
-          if (!paired) {
-            const gameId = id();
-            db.prepare(`INSERT INTO games (id, pool, white_id, black_id, fen, pgn, moves, status, result, initial_ms, increment_ms, white_ms, black_ms, turn_started_at, created_at)
-              VALUES (?, ?, ?, NULL, ?, '', '', 'waiting', '*', 180000, 2000, 180000, 180000, NULL, ?)`)
-              .run(gameId, pool, user.id, START, new Date().toISOString());
-            game = loadGame(gameId);
-          }
-        }
+      const run = eventsApi.loadRun(body.id);
+      if (run) {
+        const game = eventsApi.gameFor(user.id, run);
+        const color = game ? (game.white_id === user.id ? "w" : "b") : null;
+        json(res, 200, { ok: true, game: game ? publicGame(game) : null, color, event: eventsApi.publicEvent(EVENTS.find((event) => event.id === body.id)) });
+        return;
       }
+      db.prepare("INSERT OR IGNORE INTO event_signups (event_id, user_id, created_at) VALUES (?, ?, ?)").run(body.id, user.id, new Date().toISOString());
+      eventsApi.maybeStart(body.id);
+      const started = eventsApi.loadRun(body.id);
+      const game = eventsApi.gameFor(user.id, started);
       const color = game ? (game.white_id === user.id ? "w" : "b") : null;
-      json(res, 200, { ok: true, game: game ? publicGame(game) : null, color });
+      json(res, 200, { ok: true, game: game ? publicGame(game) : null, color, event: eventsApi.publicEvent(EVENTS.find((event) => event.id === body.id)) });
       return;
     }
     if (url.pathname.startsWith("/api/correspondence")) {

@@ -18,10 +18,10 @@ Stand: Abschluss der baubaren Punkte, 30.12.2026. Status nur: `geplant`, `konzep
 | R07 | Ungenügendes Material | 1 | fertig |
 | R08 | Ziehen per Tippen | 1 | fertig |
 | R09 | Ziehen per Wischen | 1 | fertig |
-| R10 | Premoves | 1 | teilweise |
+| R10 | Premoves | 1 | fertig |
 | R11 | Zugbestätigung | 1 | fertig |
 | R12 | Pfeile und Markierungen | 1 | fertig |
-| R13 | PGN-Import und -Export | 1 | teilweise |
+| R13 | PGN-Import und -Export | 1 | fertig |
 | R14 | FEN-Import und -Export | 1 | fertig |
 
 ## Spielmodi
@@ -119,7 +119,7 @@ Stand: Abschluss der baubaren Punkte, 30.12.2026. Status nur: `geplant`, `konzep
 | T02 | Server führt die Uhr | 2 | fertig |
 | T03 | Wiederverbinden | 2 | fertig |
 | T04 | Offline-Modus | 1 | teilweise |
-| T05 | 60 fps am Brett | 1 | geplant |
+| T05 | 60 fps am Brett | 1 | fertig |
 | T06 | Sichere Anmeldung | 2 | teilweise |
 | T07 | Anti-Cheat | 2 | teilweise |
 | T08 | Melden und Blockieren | 4 | teilweise |
